@@ -1,0 +1,58 @@
+{
+  "name": "Basketball Incremental",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "$path": "src/Shared",
+      "Configs": {
+        "$className": "Folder",
+        "PlayerDataConfig": {
+          "$path": "src/Systems/DataStoreManager/Config.luau"
+        },
+        "UpgradeConfig": {
+          "$path": "src/Systems/Upgrade/Config.luau"
+        }
+      }
+    },
+    "ServerScriptService": {
+      "Loader": {
+        "$path": "src/Systems/Loader.server.luau"
+      },
+      "Services": {
+        "$className": "Folder",
+        "Currency": {
+          "$path": "src/Systems/Currency/Server.luau"
+        },
+        "DataStoreManager": {
+          "$path": "src/Systems/DataStoreManager/Server.luau"
+        },
+        "Shoot": {
+          "$path": "src/Systems/Shoot/Server.luau"
+        },
+        "Upgrade": {
+          "$path": "src/Systems/Upgrade/Server.luau"
+        }
+      }
+    },
+    "StarterPlayer": {
+      "StarterPlayerScripts": {
+        "$className": "StarterPlayerScripts",
+        "Loader": {
+          "$path": "src/Systems/Loader.client.luau"
+        },
+        "Controllers": {
+          "$className": "Folder",
+          "Currency": {
+            "$path": "src/Systems/Currency/Client.luau"
+          },
+          "Shoot": {
+            "$path": "src/Systems/Shoot/Client.luau"
+          },
+          "Upgrade": {
+            "$path": "src/Systems/Upgrade/Client.luau"
+          }
+        }
+      }
+    }
+  }
+}
