@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Packages = ReplicatedStorage:WaitForChild("Packages")
 local Configs = ReplicatedStorage:WaitForChild("Configs")
 
+local PlayerDataConfig = require(ReplicatedStorage.Configs.PlayerDataConfig)
 local ProfileStore = require(Packages:WaitForChild("ProfileStore")) 
 local ProfileConfig = require(Configs:WaitForChild("PlayerDataConfig"))
 
@@ -88,7 +89,7 @@ function Local.RemoveProfile(player: Player)
   end
 end
 
-function Public.GetData(player: Player)
+function Public.GetData(player: Player): PlayerDataConfig.PlayerData?
   local profile = Profiles[player]
   if not profile then return nil end
 
