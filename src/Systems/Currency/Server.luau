@@ -12,30 +12,30 @@ function Public.Init()
 
 end
 
-function Public.GiveShoot(player: Player)
+function Public.Add(player: Player, currency: string, amount: number)
   local data = DataStoreManager.GetData(player)
   if not data then return end
 
-  data.leaderstats.Shoot += data.Stats.ShootValue
+  data.leaderstats[currency] += amount
   local leaderstats = player:FindFirstChild("leaderstats")
   if leaderstats then
-    local shootVal = leaderstats:FindFirstChild("Shoot")
-    if shootVal then
-      shootVal.Value = data.leaderstats.Shoot
+    local lsCurrency = leaderstats:FindFirstChild(currency) :: NumberValue
+    if lsCurrency then
+      lsCurrency.Value = data.leaderstats[currency]
     end
   end
 end
 
-function Public.RemoveShoot(player: Player, amount: number)
+function Public.Remove(player: Player, currency: string, amount: number)
   local data = DataStoreManager.GetData(player)
   if not data then return end
 
-  data.leaderstats.Shoot -= amount
+  data.leaderstats[currency] -= amount
   local leaderstats = player:FindFirstChild("leaderstats")
   if leaderstats then
-    local shootVal = leaderstats:FindFirstChild("Shoot")
-    if shootVal then
-      shootVal.Value = data.leaderstats.Shoot
+    local lsCurrency = leaderstats:FindFirstChild(currency) :: NumberValue
+    if lsCurrency then
+      lsCurrency.Value = data.leaderstats[currency]
     end
   end
 end
