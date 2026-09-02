@@ -3,6 +3,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
+local UpgradeConfig = require(ReplicatedStorage.Configs.UpgradeConfig)
 local DataStoreManager = require(ServerScriptService.Services.DataStoreManager) 
 local RemoteManager = require(ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("RemoteManager"))
 local Currency = require(ServerScriptService.Services.Currency)
@@ -46,7 +47,21 @@ function Local.Shoot(player: Player)
 end
 
 function Local.GiveShoot(player: Player)
-  Currency.GiveShoot(player)
+  local amount = Local.calculateShootValue(player)
+  if amount == -1 then return end
+  Currency.Add(player, "Shoot", amount)
+end
+
+function Local.calculateShootValue(player: Player): number
+  local data = DataStoreManager.GetData(player)
+  if not data then return -1 end
+
+  local UpgradeConf = UpgradeConfig.ShootValue
+  if not UpgradeConf then return -1 end
+
+  local shootValue = UpgradeConf.BaseValue + (UpgradeConf.Increment * data.Upgrades.ShootValue.Level)
+
+  return shootValue
 end
 
 return Public
