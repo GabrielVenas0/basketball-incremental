@@ -12,8 +12,6 @@ local UpgradeEvent = RemoteManager.GetEvent("UpgradeEvent")
 local Local = {}
 local Public = {}
 
-local UpgradeFactor = 50
-
 function Public.Init()
   UpgradeEvent.OnServerEvent:Connect(Public.BuyUpgrade)
 end
@@ -32,19 +30,25 @@ function Public.BuyUpgrade(player: Player, UpgradeName: string, isBuyMax: boolea
 
   if PlayerShoot < upgradeCost then return end
 
-  Currency.RemoveShoot(player, upgradeCost)
+  Currency.Remove(player, "Shoot",upgradeCost)
   data.Upgrades[UpgradeName].Level += 1
-  -- Stats buff 
+  if data.Upgrades[UpgradeName].Level >= UpgradeConfig[UpgradeName].MaxLevel then
+    data.Upgrades[UpgradeName].Maxed = true 
+  end
 
   local nextUpgradeCost = Local.calculateNextUpgradeCost(player, UpgradeName, Upgrade.Level)
   if nextUpgradeCost == -1 then return end
 
   data.Upgrades[UpgradeName].Cost = nextUpgradeCost
 
+  local UpgradeBuff = Local.calculateCurrentBuff(player, UpgradeName, Upgrade.Level)
+  if UpgradeBuff == -1 then return end
+
   local tableToClient = {
     Name = UpgradeName,
     Level = Upgrade.Level,
-    MaxLevel = UpgradeConfig.Upgrades[UpgradeName].MaxLevel,
+    MaxLevel = UpgradeConfig[UpgradeName].MaxLevel,
+    Buff = UpgradeBuff,
     Cost = nextUpgradeCost,
     Maxed = Upgrade.Maxed
   }
@@ -56,8 +60,17 @@ function Public.BuyUpgrade(player: Player, UpgradeName: string, isBuyMax: boolea
   end
 end
 
+function Local.calculateCurrentBuff(player: Player, UpgradeName: string, UpgradeLevel: number): number
+  local UpgradeConf = UpgradeConfig[UpgradeName]
+  if not UpgradeConf then return -1 end
+
+  local buff = UpgradeConf.BaseValue + (UpgradeConf.Increment * UpgradeLevel)
+
+  return buff
+end
+
 function Local.currentUpgradeCost(player: Player, UpgradeName: string, UpgradeLevel: number): number
-  local UpgradeConf = UpgradeConfig.Upgrades[UpgradeName]
+  local UpgradeConf = UpgradeConfig[UpgradeName]
   if not UpgradeConf then return -1 end
 
   if UpgradeLevel == 0 then return UpgradeConf.BaseCost end
@@ -68,7 +81,7 @@ function Local.currentUpgradeCost(player: Player, UpgradeName: string, UpgradeLe
 end
 
 function Local.calculateNextUpgradeCost(player: Player, UpgradeName: string, UpgradeLevel: number): number
-  local UpgradeConf = UpgradeConfig.Upgrades[UpgradeName]
+  local UpgradeConf = UpgradeConfig[UpgradeName]
   if not UpgradeConf then return -1 end
 
   local nextCost = UpgradeConf.BaseCost * (UpgradeConf.GrowthFactor * ((UpgradeLevel + 1)^2))

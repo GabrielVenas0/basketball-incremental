@@ -2,6 +2,7 @@ export type UpgradesType = {
   BaseCost: number,
   GrowthFactor: number,
   MaxLevel: number,
+  BaseValue: number,
   Increment: number 
 }
 
@@ -10,24 +11,28 @@ local Public: { [string]: UpgradesType } = {
     BaseCost = 5,
     GrowthFactor = 50,
     MaxLevel = 100,
+    BaseValue = 1,
     Increment = 1
   },
   ShootRate = {
     BaseCost = 50,
     GrowthFactor = 35,
     MaxLevel = 6,
+    BaseValue = 1,
     Increment = 1
   },
   ShootLuck = {
     BaseCost = 1000,
     GrowthFactor = 20,
     MaxLevel = 20,
+    BaseValue = 1,
     Increment = 1
   },
   BasketAmount = {
     BaseCost = 10000,
     GrowthFactor = 10,
     MaxLevel = 6,
+    BaseValue = 1,
     Increment = 1
   }
 }

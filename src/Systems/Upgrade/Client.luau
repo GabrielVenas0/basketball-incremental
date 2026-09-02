@@ -1,6 +1,5 @@
 --!strict
 local CollectionService = game:GetService("CollectionService")
-local Workspace = game:GetService("Workspace")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -41,7 +40,7 @@ function Public.Init()
   UpgradeEvent.OnClientEvent:Connect(Local.updateUpgradeUI)
 end
 
-function Local.updateUpgradeUI(Upgrade: {Name: string, Level: number, MaxLevel: number, Cost: number, Maxed: boolean})
+function Local.updateUpgradeUI(Upgrade: {Name: string, Level: number, MaxLevel: number, Buff: number, Cost: number, Maxed: boolean})
   for _, frame in ipairs(Frame:GetChildren()) do
     if frame.Name == Upgrade.Name then
       local LevelLabel = frame:FindFirstChild("Level")
@@ -50,7 +49,7 @@ function Local.updateUpgradeUI(Upgrade: {Name: string, Level: number, MaxLevel: 
       if Upgrade.Maxed then
         LevelLabel.Text = "MAXED"
         CostLabel.Text = "MAXED"
-        -- frame:FindFirstChild("CurrentBuff").Text =
+        frame:FindFirstChild("CurrentBuff").Text = tostring(Upgrade.Buff)
         for _, button in ipairs(UpgradeButtons) do
           if button.Parent == frame then
             button.Active = false
@@ -63,7 +62,7 @@ function Local.updateUpgradeUI(Upgrade: {Name: string, Level: number, MaxLevel: 
 
       LevelLabel.Text = "Level: " .. tostring(Upgrade.Level) .. "/" .. tostring(Upgrade.MaxLevel)
       CostLabel.Text = "Cost: " .. tostring(Upgrade.Cost)
-      -- frame:FindFirstChild("CurrentBuff").Text =
+      frame:FindFirstChild("CurrentBuff").Text = Upgrade.Buff
     end
   end
 end
