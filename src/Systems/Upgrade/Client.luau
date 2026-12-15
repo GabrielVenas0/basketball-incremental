@@ -13,7 +13,22 @@ local UpgradeSyncEvent = RemoteManager.GetEvent("UpgradeSyncEvent")
 local player = Players.LocalPlayer
 local PlayerGui = player:WaitForChild("PlayerGui")
 
-local Frame = PlayerGui:WaitForChild("SurfaceGuis"):WaitForChild("ShootUpgrades"):WaitForChild("Frame")
+-- Boards de upgrade: cada um é um SurfaceGui com um Frame que guarda um card por upgrade
+local BOARD_NAMES = { "ShootUpgrades", "RebirthUpgrades" }
+local Frames: { Instance } = {}
+
+do
+  local SurfaceGuis = PlayerGui:WaitForChild("SurfaceGuis")
+  for _, boardName in ipairs(BOARD_NAMES) do
+    local board = SurfaceGuis:WaitForChild(boardName, 10)
+    local boardFrame = if board then board:WaitForChild("Frame", 10) else nil
+    if boardFrame then
+      table.insert(Frames, boardFrame)
+    else
+      warn("Board de upgrades não encontrado em SurfaceGuis: " .. boardName)
+    end
+  end
+end
 
 local Local = {}
 local Public = {}
@@ -44,39 +59,64 @@ function Public.Init()
   UpgradeSyncEvent:FireServer()
 end
 
-function Local.updateUpgradeUI(Upgrade: {Name: string, Level: number, MaxLevel: number, Buff: number, Cost: number, Maxed: boolean})
-  for _, frame in ipairs(Frame:GetChildren()) do
-    if frame.Name == Upgrade.Name then
-      local LevelLabel = frame:FindFirstChild("Level")
-      local CostLabel = frame:FindFirstChild("Cost")
+type UpgradeInfo = {
+  Name: string,
+  Level: number,
+  MaxLevel: number,
+  Buff: number,
+  NextBuff: number?, -- só nos upgrades de Rebirth: mostra "atual > próximo"
+  Cost: number,
+  Currency: string,
+  Maxed: boolean
+}
 
-      if Upgrade.Maxed then
-        LevelLabel.Text = "MAXED"
-        CostLabel.Text = "MAXED"
-        frame:FindFirstChild("CurrentBuff").Text = tostring(Upgrade.Buff)
-        for _, button in ipairs(UpgradeButtons) do
-          if button.Parent == frame then
-            button.Active = false
-            button.Visible = false
-          end
-        end
+local function setText(frame: Instance, labelName: string, text: string)
+  local label = frame:FindFirstChild(labelName)
+  if label and label:IsA("TextLabel") then
+    label.Text = text
+  end
+end
 
-        return
-      end
-
-      -- Depois de um Rebirth o upgrade deixa de estar no máximo: os botões voltam
-      for _, button in ipairs(UpgradeButtons) do
-        if button.Parent == frame then
-          button.Active = true
-          button.Visible = true
-        end
-      end
-
-      LevelLabel.Text = "Level: " .. tostring(Upgrade.Level) .. "/" .. tostring(Upgrade.MaxLevel)
-      CostLabel.Text = "Cost: " .. FormatNumber(Upgrade.Cost)
-      frame:FindFirstChild("CurrentBuff").Text = tostring(Upgrade.Buff)
+function Local.updateUpgradeUI(Upgrade: UpgradeInfo)
+  for _, boardFrame in ipairs(Frames) do
+    local frame = boardFrame:FindFirstChild(Upgrade.Name)
+    if frame then
+      Local.renderCard(frame, Upgrade)
     end
   end
+end
+
+function Local.renderCard(frame: Instance, Upgrade: UpgradeInfo)
+  local buffText = tostring(Upgrade.Buff)
+  if Upgrade.NextBuff then
+    buffText = buffText .. " > " .. tostring(Upgrade.NextBuff)
+  end
+
+  if Upgrade.Maxed then
+    setText(frame, "Level", "MAXED")
+    setText(frame, "Cost", "MAXED")
+    setText(frame, "CurrentBuff", tostring(Upgrade.Buff))
+    for _, button in ipairs(UpgradeButtons) do
+      if button.Parent == frame then
+        button.Active = false
+        button.Visible = false
+      end
+    end
+
+    return
+  end
+
+  -- Depois de um Rebirth o upgrade deixa de estar no máximo: os botões voltam
+  for _, button in ipairs(UpgradeButtons) do
+    if button.Parent == frame then
+      button.Active = true
+      button.Visible = true
+    end
+  end
+
+  setText(frame, "Level", "Level: " .. tostring(Upgrade.Level) .. "/" .. tostring(Upgrade.MaxLevel))
+  setText(frame, "Cost", "Cost: " .. FormatNumber(Upgrade.Cost) .. " " .. Upgrade.Currency)
+  setText(frame, "CurrentBuff", buffText)
 end
 
 return Public

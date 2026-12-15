@@ -87,6 +87,7 @@ function Local.Shoot(player: Player)
 
   local multiplier = if rare then rare.multiplier else 1
   local amount = Local.getUpgradeValue(data, "ShootValue") * balls * multiplier
+    * Local.getUpgradeValue(data, "ShootMultiplier")
 
   -- O servidor paga sozinho quando a bola chegaria na cesta
   local _, flightTime = ShotConfig.GetFlightTimes(playerPos.Y, basket.Position.Y)
@@ -128,7 +129,9 @@ end
 
 function Local.getUpgradeValue(data, name: string): number
   local conf = UpgradeConfig[name]
-  return conf.BaseValue + (conf.Increment * data.Upgrades[name].Level)
+  -- Upgrades de Rebirth ficam em outra tabela do perfil
+  local state = if conf.Currency == "Rebirths" then data.RebirthUpgrades[name] else data.Upgrades[name]
+  return conf.BaseValue + (conf.Increment * state.Level)
 end
 
 function Local.rollRare(luck: number)

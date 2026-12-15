@@ -3,12 +3,18 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Currency = require(script.Parent.Currency)
-local DataStoreManager = require(ServerScriptService.Services.DataStoreManager) 
+local DataStoreManager = require(ServerScriptService.Services.DataStoreManager)
 local UpgradeConfig = require(ReplicatedStorage:WaitForChild("Configs"):WaitForChild("UpgradeConfig"))
 local RemoteManager = require(ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("RemoteManager"))
 
 local UpgradeEvent = RemoteManager.GetEvent("UpgradeEvent")
 local UpgradeSyncEvent = RemoteManager.GetEvent("UpgradeSyncEvent")
+
+type UpgradeState = { Level: number, Maxed: boolean }
+type UpgradeData = {
+  Upgrades: { [string]: UpgradeState },
+  RebirthUpgrades: { [string]: UpgradeState },
+}
 
 local pendingSync: { [Player]: boolean } = {}
 
@@ -27,40 +33,66 @@ function Public.BuyUpgrade(player: Player, UpgradeName: string, isBuyMax: boolea
   local data = DataStoreManager.GetData(player)
   if not data then return end
 
-  local PlayerShoot = data.leaderstats.Shoot
-  local Upgrade = data.Upgrades[UpgradeName] :: {Level: number, Maxed: boolean}
-  local UpgradeMaxed = Upgrade.Maxed
-  if UpgradeMaxed then return end
+  local currency = Local.getCurrency(UpgradeName)
+  local Upgrade = Local.getState(data, UpgradeName)
+  if Upgrade.Maxed then return end
 
   local upgradeCost = Local.getCost(UpgradeName, Upgrade.Level)
+  if Currency.Get(player, currency) < upgradeCost then return end
 
-  if PlayerShoot < upgradeCost then return end
-
-  Currency.Remove(player, "Shoot",upgradeCost)
-  data.Upgrades[UpgradeName].Level += 1
-  if data.Upgrades[UpgradeName].Level >= UpgradeConfig[UpgradeName].MaxLevel then
-    data.Upgrades[UpgradeName].Maxed = true 
+  Currency.Remove(player, currency, upgradeCost)
+  Upgrade.Level += 1
+  if Upgrade.Level >= UpgradeConfig[UpgradeName].MaxLevel then
+    Upgrade.Maxed = true
   end
-
-  local nextUpgradeCost = Local.getCost(UpgradeName, Upgrade.Level)
 
   Local.sendUpgrade(player, UpgradeName, Upgrade)
 
-  if isBuyMax == true and nextUpgradeCost <= PlayerShoot then
+  -- Lê o saldo de novo: o de antes da compra já não vale
+  local nextUpgradeCost = Local.getCost(UpgradeName, Upgrade.Level)
+  if isBuyMax == true and not Upgrade.Maxed and nextUpgradeCost <= Currency.Get(player, currency) then
     Public.BuyUpgrade(player, UpgradeName, isBuyMax)
   end
 end
 
-function Local.sendUpgrade(player: Player, UpgradeName: string, Upgrade: {Level: number, Maxed: boolean})
-  local UpgradeBuff = Local.calculateCurrentBuff(player, UpgradeName, Upgrade.Level)
-  if UpgradeBuff == -1 then return end
+-- Valor atual do upgrade (o buff aplicado); usado por quem precisa do multiplicador
+function Public.GetValue(data: UpgradeData, UpgradeName: string): number
+  return Local.calculateBuff(UpgradeName, Local.getState(data, UpgradeName).Level)
+end
+
+function Local.getCurrency(UpgradeName: string): string
+  return UpgradeConfig[UpgradeName].Currency or "Shoot"
+end
+
+-- Upgrades de Rebirth ficam em outra tabela do perfil, para o reset não apagá-los
+function Local.getState(data: UpgradeData, UpgradeName: string): UpgradeState
+  if Local.getCurrency(UpgradeName) == "Rebirths" then
+    return data.RebirthUpgrades[UpgradeName]
+  end
+  return data.Upgrades[UpgradeName]
+end
+
+function Local.sendUpgrade(player: Player, UpgradeName: string, Upgrade: UpgradeState)
+  local UpgradeBuff = Local.calculateBuff(UpgradeName, Upgrade.Level)
+  local currency = Local.getCurrency(UpgradeName)
+
+  -- Upgrades de Rebirth mostram "atual > próximo"; o multiplicador também vai por atributo
+  local NextBuff = nil
+  if currency == "Rebirths" then
+    player:SetAttribute(UpgradeName, UpgradeBuff)
+    if not Upgrade.Maxed then
+      NextBuff = Local.calculateBuff(UpgradeName, Upgrade.Level + 1)
+    end
+  end
 
   UpgradeEvent:FireClient(player, {
     Name = UpgradeName,
     Level = Upgrade.Level,
     MaxLevel = UpgradeConfig[UpgradeName].MaxLevel,
     Buff = UpgradeBuff,
+    NextBuff = NextBuff,
     Cost = Local.getCost(UpgradeName, Upgrade.Level),
+    Currency = currency,
     Maxed = Upgrade.Maxed
   })
 end
@@ -84,15 +116,14 @@ function Local.sendSnapshot(player: Player)
 end
 
 -- Envia o estado de todos os upgrades; usado ao entrar e depois de um Rebirth
-function Public.SyncAll(player: Player, data: { Upgrades: { [string]: { Level: number, Maxed: boolean } } })
+function Public.SyncAll(player: Player, data: UpgradeData)
   for UpgradeName in pairs(UpgradeConfig) do
-    Local.sendUpgrade(player, UpgradeName, data.Upgrades[UpgradeName])
+    Local.sendUpgrade(player, UpgradeName, Local.getState(data, UpgradeName))
   end
 end
 
-function Local.calculateCurrentBuff(player: Player, UpgradeName: string, UpgradeLevel: number): number
+function Local.calculateBuff(UpgradeName: string, UpgradeLevel: number): number
   local UpgradeConf = UpgradeConfig[UpgradeName]
-  if not UpgradeConf then return -1 end
 
   local buff = UpgradeConf.BaseValue + (UpgradeConf.Increment * UpgradeLevel)
 
