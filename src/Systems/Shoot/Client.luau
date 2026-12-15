@@ -22,7 +22,8 @@ local basketPos = basket.Position
 local Local = {}
 local Public = {}
 
-local debounce = false
+local cooldown = ShotConfig.COOLDOWN
+local nextShotAt = 0
 local g = ShotConfig.GRAVITY
 
 function Public.Init()
@@ -34,14 +35,9 @@ function Public.Start()
     if gameProcessedEvent then return end
 
     if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-      if not debounce then
-        debounce = true
-
-        if Local.onZone(player) then
-          ShootEvent:FireServer()
-          task.wait(ShotConfig.COOLDOWN)
-        end
-        debounce = false
+      if os.clock() >= nextShotAt and Local.onZone(player) then
+        nextShotAt = os.clock() + cooldown
+        ShootEvent:FireServer()
       end
     end
   end)
@@ -63,9 +59,22 @@ function Local.onZone(player: Player): boolean
   return insideX and insideY and insideZ
 end
 
-function Local.Shoot(playerPos: Vector3)
+function Local.Shoot(playerPos: Vector3, balls: number, serverCooldown: number)
+  cooldown = serverCooldown
+
+  -- Espalha as bolas lado a lado; todas chegam juntas na cesta
+  for i = 1, balls do
+    local offset = (i - (balls + 1) / 2) * ball.Size.X
+    local toBasket = Vector3.new(basketPos.X - playerPos.X, 0, basketPos.Z - playerPos.Z)
+    local side = if toBasket.Magnitude > 0 then toBasket.Unit:Cross(Vector3.yAxis) else Vector3.xAxis
+
+    Local.launchBall(playerPos + side * offset)
+  end
+end
+
+function Local.launchBall(startPos: Vector3)
   local b = ball:Clone()
-  b.Position = playerPos
+  b.Position = startPos
   b.Anchored = true
   b.CanCollide = false
   b.Parent = Workspace
