@@ -8,15 +8,22 @@ local UpgradeConfig = require(ReplicatedStorage:WaitForChild("Configs"):WaitForC
 local RemoteManager = require(ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("RemoteManager"))
 
 local UpgradeEvent = RemoteManager.GetEvent("UpgradeEvent")
+local UpgradeSyncEvent = RemoteManager.GetEvent("UpgradeSyncEvent")
+
+local pendingSync: { [Player]: boolean } = {}
 
 local Local = {}
 local Public = {}
 
 function Public.Init()
   UpgradeEvent.OnServerEvent:Connect(Public.BuyUpgrade)
+  UpgradeSyncEvent.OnServerEvent:Connect(Local.sendSnapshot)
 end
 
 function Public.BuyUpgrade(player: Player, UpgradeName: string, isBuyMax: boolean)
+  -- Os argumentos vêm do cliente: não confiar no tipo nem no conteúdo
+  if type(UpgradeName) ~= "string" or not UpgradeConfig[UpgradeName] then return end
+
   local data = DataStoreManager.GetData(player)
   if not data then return end
 
@@ -24,8 +31,7 @@ function Public.BuyUpgrade(player: Player, UpgradeName: string, isBuyMax: boolea
   local Upgrade = data.Upgrades[UpgradeName] :: {Level: number, Maxed: boolean}
   local UpgradeMaxed = Upgrade.Maxed
   if UpgradeMaxed then return end
-  
-  if not UpgradeConfig[UpgradeName] then return end
+
   local upgradeCost = Local.getCost(UpgradeName, Upgrade.Level)
 
   if PlayerShoot < upgradeCost then return end
@@ -40,23 +46,45 @@ function Public.BuyUpgrade(player: Player, UpgradeName: string, isBuyMax: boolea
 
   data.Upgrades[UpgradeName].Cost = nextUpgradeCost
 
+  Local.sendUpgrade(player, UpgradeName, Upgrade)
+
+  if isBuyMax == true and nextUpgradeCost <= PlayerShoot then
+    Public.BuyUpgrade(player, UpgradeName, isBuyMax)
+  end
+end
+
+function Local.sendUpgrade(player: Player, UpgradeName: string, Upgrade: {Level: number, Maxed: boolean})
   local UpgradeBuff = Local.calculateCurrentBuff(player, UpgradeName, Upgrade.Level)
   if UpgradeBuff == -1 then return end
 
-  local tableToClient = {
+  UpgradeEvent:FireClient(player, {
     Name = UpgradeName,
     Level = Upgrade.Level,
     MaxLevel = UpgradeConfig[UpgradeName].MaxLevel,
     Buff = UpgradeBuff,
-    Cost = nextUpgradeCost,
+    Cost = Local.getCost(UpgradeName, Upgrade.Level),
     Maxed = Upgrade.Maxed
-  }
+  })
+end
 
-  UpgradeEvent:FireClient(player, tableToClient)
+-- O cliente pede o estado quando a UI está pronta; o perfil pode ainda estar carregando
+function Local.sendSnapshot(player: Player)
+  if pendingSync[player] then return end
+  pendingSync[player] = true
 
-  if isBuyMax and nextUpgradeCost <= PlayerShoot then
-    Public.BuyUpgrade(player, UpgradeName, isBuyMax)
+  local data = DataStoreManager.GetData(player)
+  while not data and player.Parent do
+    task.wait(0.2)
+    data = DataStoreManager.GetData(player)
   end
+
+  if data then
+    for UpgradeName in pairs(UpgradeConfig) do
+      Local.sendUpgrade(player, UpgradeName, data.Upgrades[UpgradeName])
+    end
+  end
+
+  pendingSync[player] = nil
 end
 
 function Local.calculateCurrentBuff(player: Player, UpgradeName: string, UpgradeLevel: number): number

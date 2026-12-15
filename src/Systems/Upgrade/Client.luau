@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RemoteManager = require(ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("RemoteManager"))
 
 local UpgradeEvent = RemoteManager.GetEvent("UpgradeEvent")
+local UpgradeSyncEvent = RemoteManager.GetEvent("UpgradeSyncEvent")
 
 local player = Players.LocalPlayer
 local PlayerGui = player:WaitForChild("PlayerGui")
@@ -38,6 +39,7 @@ function Public.Init()
   end
 
   UpgradeEvent.OnClientEvent:Connect(Local.updateUpgradeUI)
+  UpgradeSyncEvent:FireServer()
 end
 
 function Local.updateUpgradeUI(Upgrade: {Name: string, Level: number, MaxLevel: number, Buff: number, Cost: number, Maxed: boolean})

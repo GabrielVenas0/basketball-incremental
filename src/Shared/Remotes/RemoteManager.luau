@@ -9,7 +9,8 @@ local REMOTE_EVENTS = {
   "ShootEvent",
 
 	-- Upgrade System
-	"UpgradeEvent"
+	"UpgradeEvent",
+  "UpgradeSyncEvent"
 }
 
 local REMOTE_FUNCTIONS = {}
