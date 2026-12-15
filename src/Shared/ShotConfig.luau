@@ -10,7 +10,7 @@ ShotConfig.ARC_HEIGHT = 15 -- altura do arco acima da cesta
 -- Da mais rara para a mais comum. `chance` é a chance base por arremesso
 ShotConfig.RARE_BASKETS = {
   { name = "Mitica", chance = 1 / 10000, multiplier = 500 },
-  { name = "Lendaria", chance = 1 / 1000, multiplier = 50 },
+  { name = "Lendaria", chance = 1 / 2500, multiplier = 50 },
   { name = "Epica", chance = 1 / 500, multiplier = 25 },
   { name = "Perfeita", chance = 1 / 20, multiplier = 3 },
 }
