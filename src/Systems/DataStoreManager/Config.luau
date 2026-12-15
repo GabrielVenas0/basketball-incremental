@@ -26,14 +26,15 @@ Public.DEFAULT_PLAYER_DATA = {
   },
 
   ShotCount = 0,
-  WelcomeGiftGiven = false,
+  WelcomeGiftGiven = false
+}
 
-  Stats = {
-    ShootValue = 1,
-    ShootRate = 1,
-    ShootLuck = 1,
-    BasketAmount = 1
-  }
+-- Campos que já existiram no perfil e foram removidos; apagados dos perfis antigos ao carregar
+Public.REMOVED_FIELDS = {
+  "Stats"
+}
+Public.REMOVED_UPGRADE_FIELDS = {
+  "Cost"
 }
 
 export type PlayerData = typeof(Public.DEFAULT_PLAYER_DATA)

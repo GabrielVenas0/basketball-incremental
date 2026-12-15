@@ -8,6 +8,7 @@ local REMOTE_EVENTS = {
 	-- Shoot System
   "ShootEvent",
   "RareAnnounceEvent",
+  "ShootRejectedEvent",
 
 	-- Upgrade System
 	"UpgradeEvent",

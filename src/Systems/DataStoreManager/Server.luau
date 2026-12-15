@@ -65,6 +65,7 @@ function Local.LoadProfile(player: Player)
 
   profile:AddUserId(player.UserId)
   profile:Reconcile()
+  Local.RemoveObsoleteFields(profile.Data)
 
   -- Dispara antes do último salvamento: saída do jogador ou desligamento do servidor
   profile.OnLastSave:Connect(function()
@@ -89,6 +90,19 @@ function Local.LoadProfile(player: Player)
 
   if RunService:IsStudio() then
     print(Profiles[player].Data)
+  end
+end
+
+-- Reconcile só adiciona campos; os que saíram do template precisam ser apagados à mão
+function Local.RemoveObsoleteFields(data: any)
+  for _, field in ProfileConfig.REMOVED_FIELDS do
+    data[field] = nil
+  end
+
+  for _, upgrade in data.Upgrades do
+    for _, field in ProfileConfig.REMOVED_UPGRADE_FIELDS do
+      upgrade[field] = nil
+    end
   end
 end
 
