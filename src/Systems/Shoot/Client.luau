@@ -6,9 +6,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Debris = game:GetService("Debris")
 
 local RemoteManager = require(ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("RemoteManager"))
+local ShotConfig = require(ReplicatedStorage:WaitForChild("ShotConfig"))
 
 local ShootEvent = RemoteManager.GetEvent("ShootEvent")
-local BasketEvent = RemoteManager.GetEvent("BasketEvent")
 local player = Players.LocalPlayer
 
 local ShootZone = Workspace:WaitForChild("ShootZone") :: BasePart
@@ -23,7 +23,7 @@ local Local = {}
 local Public = {}
 
 local debounce = false
-local g = 15
+local g = ShotConfig.GRAVITY
 
 function Public.Init()
   ShootEvent.OnClientEvent:Connect(Local.Shoot)
@@ -38,7 +38,8 @@ function Public.Start()
         debounce = true
 
         if Local.onZone(player) then
-          ShootEvent:FireServer(player)
+          ShootEvent:FireServer()
+          task.wait(ShotConfig.COOLDOWN)
         end
         debounce = false
       end
@@ -70,11 +71,7 @@ function Local.Shoot(playerPos: Vector3)
   b.Parent = Workspace
   
   local initalPos = b.Position
-  local max_height = basketPos.Y + 15
-  
-  local riseTime = math.sqrt((2 * (max_height - b.Position.Y)) / g)
-  local descentTime = math.sqrt((2 * (max_height - basketPos.Y)) / g)
-  local maxTime = riseTime + descentTime
+  local riseTime, maxTime = ShotConfig.GetFlightTimes(initalPos.Y, basketPos.Y)
   Debris:AddItem(b, (maxTime + 0.5))
   
   local vx = (basketPos.X - b.Position.X) / maxTime
@@ -90,7 +87,6 @@ function Local.Shoot(playerPos: Vector3)
       
       t = t + dt
       if t >= maxTime then
-        BasketEvent:FireServer(player)
         t = maxTime
         flying = false
       end
