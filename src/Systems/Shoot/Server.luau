@@ -24,6 +24,8 @@ local zoneSize = ShootZone.Size
 local JITTER_TOLERANCE = 0.1
 local nextShotAt: { [Player]: number } = {}
 local random = Random.new()
+-- Pagamentos de bolas que ainda estão no ar
+local pending: { [Player]: { [{ amount: number }]: boolean } } = {}
 
 local Local = {}
 local Public = {}
@@ -33,6 +35,7 @@ function Public.Init()
   Players.PlayerRemoving:Connect(function(player)
     nextShotAt[player] = nil
   end)
+  DataStoreManager.OnBeforeRelease(Local.payPending)
 end
 
 function Local.onZone(player: Player): (boolean, Vector3)
@@ -82,7 +85,10 @@ function Local.Shoot(player: Player)
 
   -- O servidor paga sozinho quando a bola chegaria na cesta
   local _, flightTime = ShotConfig.GetFlightTimes(playerPos.Y, basket.Position.Y)
-  task.delay(flightTime, Currency.Add, player, "Shoot", amount)
+  local payment = { amount = amount }
+  pending[player] = pending[player] or {}
+  pending[player][payment] = true
+  task.delay(flightTime, Local.pay, player, payment)
 
   local rarity = if rare then rare.name else nil
   ShootEvent:FireClient(player, playerPos, balls, cooldown, rarity, amount, isGift)
@@ -92,6 +98,22 @@ function Local.Shoot(player: Player)
       RareAnnounceEvent:FireAllClients(player.DisplayName)
     end)
   end
+end
+
+-- Paga uma única vez: ou quando a bola chega, ou antes de o perfil ser salvo na saída
+function Local.pay(player: Player, payment: { amount: number })
+  local payments = pending[player]
+  if not payments or not payments[payment] then return end
+
+  payments[payment] = nil
+  Currency.Add(player, "Shoot", payment.amount)
+end
+
+function Local.payPending(player: Player)
+  for payment in pairs(pending[player] or {}) do
+    Local.pay(player, payment)
+  end
+  pending[player] = nil
 end
 
 function Local.getUpgradeValue(data, name: string): number
