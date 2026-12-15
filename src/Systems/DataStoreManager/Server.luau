@@ -19,6 +19,8 @@ local PlayerStore = ProfileStore.New(DATA_STORE_KEY,ProfileConfig.DEFAULT_PLAYER
 local Local = {}
 local Public = {}
 
+local releaseCallbacks: { (Player) -> () } = {}
+
 local Profiles = {} :: ProfileStore.Profile<ProfileConfig.PlayerData>
 
 function Public.Init()
@@ -64,6 +66,14 @@ function Local.LoadProfile(player: Player)
   profile:AddUserId(player.UserId)
   profile:Reconcile()
 
+  -- Dispara antes do último salvamento: saída do jogador ou desligamento do servidor
+  profile.OnLastSave:Connect(function()
+    for _, callback in releaseCallbacks do
+      local success, err = pcall(callback, player)
+      if not success then warn("Erro antes de salvar o perfil: " .. tostring(err)) end
+    end
+  end)
+
   profile.OnSessionEnd:Connect(function()
     Profiles[player] = nil
     player:Kick('Profile session ended. Please rejoin.')
@@ -87,6 +97,11 @@ function Local.RemoveProfile(player: Player)
   if profile then
     profile:EndSession()
   end
+end
+
+-- Última chance de alterar os dados. O callback não pode usar yield
+function Public.OnBeforeRelease(callback: (Player) -> ())
+  table.insert(releaseCallbacks, callback)
 end
 
 function Public.GetData(player: Player): PlayerDataConfig.PlayerData?
