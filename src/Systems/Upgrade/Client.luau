@@ -64,9 +64,17 @@ function Local.updateUpgradeUI(Upgrade: {Name: string, Level: number, MaxLevel: 
         return
       end
 
+      -- Depois de um Rebirth o upgrade deixa de estar no máximo: os botões voltam
+      for _, button in ipairs(UpgradeButtons) do
+        if button.Parent == frame then
+          button.Active = true
+          button.Visible = true
+        end
+      end
+
       LevelLabel.Text = "Level: " .. tostring(Upgrade.Level) .. "/" .. tostring(Upgrade.MaxLevel)
       CostLabel.Text = "Cost: " .. FormatNumber(Upgrade.Cost)
-      frame:FindFirstChild("CurrentBuff").Text = Upgrade.Buff
+      frame:FindFirstChild("CurrentBuff").Text = tostring(Upgrade.Buff)
     end
   end
 end

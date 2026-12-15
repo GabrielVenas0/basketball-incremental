@@ -121,6 +121,11 @@ function Local.payPending(player: Player)
   pending[player] = nil
 end
 
+-- Paga já as bolas que ainda estão no ar; o Rebirth usa isso para fechar a rodada antiga
+function Public.PayPending(player: Player)
+  Local.payPending(player)
+end
+
 function Local.getUpgradeValue(data, name: string): number
   local conf = UpgradeConfig[name]
   return conf.BaseValue + (conf.Increment * data.Upgrades[name].Level)

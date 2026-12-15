@@ -26,6 +26,9 @@
         "DataStoreManager": {
           "$path": "src/Systems/DataStoreManager/Server.luau"
         },
+        "Rebirth": {
+          "$path": "src/Systems/Rebirth/Server.luau"
+        },
         "Shoot": {
           "$path": "src/Systems/Shoot/Server.luau"
         },
@@ -47,6 +50,9 @@
           },
           "Effects": {
             "$path": "src/Systems/Effects/Client.luau"
+          },
+          "Rebirth": {
+            "$path": "src/Systems/Rebirth/Client.luau"
           },
           "Shoot": {
             "$path": "src/Systems/Shoot/Client.luau"

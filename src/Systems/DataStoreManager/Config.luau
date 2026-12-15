@@ -25,6 +25,8 @@ Public.DEFAULT_PLAYER_DATA = {
     }
   },
 
+  Rebirths = 0,
+
   ShotCount = 0,
   WelcomeGiftGiven = false
 }

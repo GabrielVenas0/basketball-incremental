@@ -77,12 +77,17 @@ function Local.sendSnapshot(player: Player)
   end
 
   if data then
-    for UpgradeName in pairs(UpgradeConfig) do
-      Local.sendUpgrade(player, UpgradeName, data.Upgrades[UpgradeName])
-    end
+    Public.SyncAll(player, data)
   end
 
   pendingSync[player] = nil
+end
+
+-- Envia o estado de todos os upgrades; usado ao entrar e depois de um Rebirth
+function Public.SyncAll(player: Player, data: { Upgrades: { [string]: { Level: number, Maxed: boolean } } })
+  for UpgradeName in pairs(UpgradeConfig) do
+    Local.sendUpgrade(player, UpgradeName, data.Upgrades[UpgradeName])
+  end
 end
 
 function Local.calculateCurrentBuff(player: Player, UpgradeName: string, UpgradeLevel: number): number
