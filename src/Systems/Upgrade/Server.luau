@@ -44,8 +44,6 @@ function Public.BuyUpgrade(player: Player, UpgradeName: string, isBuyMax: boolea
 
   local nextUpgradeCost = Local.getCost(UpgradeName, Upgrade.Level)
 
-  data.Upgrades[UpgradeName].Cost = nextUpgradeCost
-
   Local.sendUpgrade(player, UpgradeName, Upgrade)
 
   if isBuyMax == true and nextUpgradeCost <= PlayerShoot then
