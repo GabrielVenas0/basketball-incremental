@@ -12,6 +12,7 @@ local ShotConfig = require(ReplicatedStorage:WaitForChild("ShotConfig"))
 
 local ShootEvent = RemoteManager.GetEvent("ShootEvent")
 local RareAnnounceEvent = RemoteManager.GetEvent("RareAnnounceEvent")
+local ShootRejectedEvent = RemoteManager.GetEvent("ShootRejectedEvent")
 
 local ShootZone = Workspace:WaitForChild("ShootZone")
 
@@ -56,7 +57,11 @@ end
 function Local.Shoot(player: Player)
   local now = os.clock()
   local allowedAt = nextShotAt[player] or now
-  if now < allowedAt - JITTER_TOLERANCE then return end
+  if now < allowedAt - JITTER_TOLERANCE then
+    -- Avisa o cliente quanto falta, para ele não perder cliques em silêncio
+    ShootRejectedEvent:FireClient(player, allowedAt - now)
+    return
+  end
 
   local onZone, playerPos = Local.onZone(player)
   if not onZone then return end

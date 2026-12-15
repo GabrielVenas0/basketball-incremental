@@ -11,6 +11,7 @@ local FormatNumber = require(ReplicatedStorage:WaitForChild("FormatNumber"))
 local Effects = require(script.Parent:WaitForChild("Effects"))
 
 local ShootEvent = RemoteManager.GetEvent("ShootEvent")
+local ShootRejectedEvent = RemoteManager.GetEvent("ShootRejectedEvent")
 local player = Players.LocalPlayer
 
 local ShootZone = Workspace:WaitForChild("ShootZone") :: BasePart
@@ -30,6 +31,7 @@ local g = ShotConfig.GRAVITY
 
 function Public.Init()
   ShootEvent.OnClientEvent:Connect(Local.Shoot)
+  ShootRejectedEvent.OnClientEvent:Connect(Local.onRejected)
 end
 
 function Public.Start()
@@ -59,6 +61,12 @@ function Local.onZone(player: Player): boolean
   local insideZ = math.abs(playerPos.Z - zonePos.Z) <= (zoneSize.Z / 2)
   
   return insideX and insideY and insideZ
+end
+
+-- O servidor recusou o arremesso por estar cedo: alinha o cooldown local com o dele
+function Local.onRejected(retryAfter: number)
+  if type(retryAfter) ~= "number" then return end
+  nextShotAt = os.clock() + retryAfter
 end
 
 function Local.Shoot(playerPos: Vector3, balls: number, serverCooldown: number, rarity: string?, amount: number, isGift: boolean)
