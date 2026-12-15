@@ -45,6 +45,9 @@
           "Currency": {
             "$path": "src/Systems/Currency/Client.luau"
           },
+          "Effects": {
+            "$path": "src/Systems/Effects/Client.luau"
+          },
           "Shoot": {
             "$path": "src/Systems/Shoot/Client.luau"
           },

@@ -11,6 +11,7 @@ local Currency = require(ServerScriptService.Services.Currency)
 local ShotConfig = require(ReplicatedStorage:WaitForChild("ShotConfig"))
 
 local ShootEvent = RemoteManager.GetEvent("ShootEvent")
+local RareAnnounceEvent = RemoteManager.GetEvent("RareAnnounceEvent")
 
 local ShootZone = Workspace:WaitForChild("ShootZone")
 
@@ -64,14 +65,33 @@ function Local.Shoot(player: Player)
   nextShotAt[player] = math.max(now, allowedAt) + cooldown
 
   -- Um sorteio por arremesso, não por bola
-  local multiplier = Local.rollMultiplier(Local.getUpgradeValue(data, "ShootLuck"))
+  local rare = Local.rollRare(Local.getUpgradeValue(data, "ShootLuck"))
+
+  -- Presente de boas-vindas: não substitui uma Mítica sorteada (fica para o próximo arremesso)
+  local isGift = false
+  data.ShotCount += 1
+  if not data.WelcomeGiftGiven and data.ShotCount >= ShotConfig.WELCOME_GIFT_SHOT
+    and not (rare and rare.name == "Mitica") then
+    rare = Local.findRare("Lendaria")
+    isGift = true
+    data.WelcomeGiftGiven = true
+  end
+
+  local multiplier = if rare then rare.multiplier else 1
   local amount = Local.getUpgradeValue(data, "ShootValue") * balls * multiplier
 
   -- O servidor paga sozinho quando a bola chegaria na cesta
   local _, flightTime = ShotConfig.GetFlightTimes(playerPos.Y, basket.Position.Y)
   task.delay(flightTime, Currency.Add, player, "Shoot", amount)
 
-  ShootEvent:FireClient(player, playerPos, balls, cooldown)
+  local rarity = if rare then rare.name else nil
+  ShootEvent:FireClient(player, playerPos, balls, cooldown, rarity, amount, isGift)
+
+  if rarity == "Mitica" then
+    task.delay(flightTime, function()
+      RareAnnounceEvent:FireAllClients(player.DisplayName)
+    end)
+  end
 end
 
 function Local.getUpgradeValue(data, name: string): number
@@ -79,16 +99,23 @@ function Local.getUpgradeValue(data, name: string): number
   return conf.BaseValue + (conf.Increment * data.Upgrades[name].Level)
 end
 
-function Local.rollMultiplier(luck: number): number
+function Local.rollRare(luck: number)
   local roll = random:NextNumber()
   local threshold = 0
 
   for _, rare in ipairs(ShotConfig.RARE_BASKETS) do
     threshold += rare.chance * luck
-    if roll < threshold then return rare.multiplier end
+    if roll < threshold then return rare end
   end
 
-  return 1
+  return nil
+end
+
+function Local.findRare(name: string)
+  for _, rare in ipairs(ShotConfig.RARE_BASKETS) do
+    if rare.name == name then return rare end
+  end
+  return nil
 end
 
 return Public

@@ -15,6 +15,9 @@ ShotConfig.RARE_BASKETS = {
   { name = "Perfeita", chance = 1 / 20, multiplier = 3 },
 }
 
+-- Lendária garantida neste arremesso, uma única vez por jogador
+ShotConfig.WELCOME_GIFT_SHOT = 20
+
 -- Retorna o tempo de subida e o tempo total de voo da bola
 function ShotConfig.GetFlightTimes(startY: number, basketY: number): (number, number)
   local maxHeight = math.max(basketY + ShotConfig.ARC_HEIGHT, startY)

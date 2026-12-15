@@ -25,6 +25,9 @@ Public.DEFAULT_PLAYER_DATA = {
     }
   },
 
+  ShotCount = 0,
+  WelcomeGiftGiven = false,
+
   Stats = {
     ShootValue = 1,
     ShootRate = 1,

@@ -7,6 +7,8 @@ local Debris = game:GetService("Debris")
 
 local RemoteManager = require(ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("RemoteManager"))
 local ShotConfig = require(ReplicatedStorage:WaitForChild("ShotConfig"))
+local FormatNumber = require(ReplicatedStorage:WaitForChild("FormatNumber"))
+local Effects = require(script.Parent:WaitForChild("Effects"))
 
 local ShootEvent = RemoteManager.GetEvent("ShootEvent")
 local player = Players.LocalPlayer
@@ -59,8 +61,13 @@ function Local.onZone(player: Player): boolean
   return insideX and insideY and insideZ
 end
 
-function Local.Shoot(playerPos: Vector3, balls: number, serverCooldown: number)
+function Local.Shoot(playerPos: Vector3, balls: number, serverCooldown: number, rarity: string?, amount: number, isGift: boolean)
   cooldown = serverCooldown
+
+  if rarity then
+    local _, flightTime = ShotConfig.GetFlightTimes(playerPos.Y, basketPos.Y)
+    Effects.Play(rarity, FormatNumber(amount), isGift, flightTime)
+  end
 
   -- Espalha as bolas lado a lado; todas chegam juntas na cesta
   for i = 1, balls do
