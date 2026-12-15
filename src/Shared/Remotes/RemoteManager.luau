@@ -12,7 +12,10 @@ local REMOTE_EVENTS = {
 
 	-- Upgrade System
 	"UpgradeEvent",
-  "UpgradeSyncEvent"
+  "UpgradeSyncEvent",
+
+	-- Rebirth System
+	"RebirthEvent"
 }
 
 local REMOTE_FUNCTIONS = {}

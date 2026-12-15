@@ -87,6 +87,8 @@ function Local.LoadProfile(player: Player)
   
   Profiles[player] = profile
   Local.CreateLeaderstats(player)
+  -- Atributo replicado para a UI do Rebirth; fora do leaderstats, que mostra só o Shoot
+  player:SetAttribute("Rebirths", profile.Data.Rebirths)
 
   if RunService:IsStudio() then
     print(Profiles[player].Data)
