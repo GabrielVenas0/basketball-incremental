@@ -5,6 +5,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local RemoteManager = require(ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("RemoteManager"))
 
+local FormatNumber = require(ReplicatedStorage:WaitForChild("FormatNumber"))
+
 local UpgradeEvent = RemoteManager.GetEvent("UpgradeEvent")
 local UpgradeSyncEvent = RemoteManager.GetEvent("UpgradeSyncEvent")
 
@@ -63,7 +65,7 @@ function Local.updateUpgradeUI(Upgrade: {Name: string, Level: number, MaxLevel: 
       end
 
       LevelLabel.Text = "Level: " .. tostring(Upgrade.Level) .. "/" .. tostring(Upgrade.MaxLevel)
-      CostLabel.Text = "Cost: " .. tostring(Upgrade.Cost)
+      CostLabel.Text = "Cost: " .. FormatNumber(Upgrade.Cost)
       frame:FindFirstChild("CurrentBuff").Text = Upgrade.Buff
     end
   end

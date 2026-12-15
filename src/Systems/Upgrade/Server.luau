@@ -101,9 +101,7 @@ end
 function Local.getCost(UpgradeName: string, level: number): number
   local UpgradeConf = UpgradeConfig[UpgradeName]
 
-  if level == 0 then return UpgradeConf.BaseCost end
-
-  return UpgradeConf.BaseCost * (UpgradeConf.GrowthFactor * (level^2))
+  return math.floor(UpgradeConf.BaseCost * UpgradeConf.GrowthFactor ^ level)
 end
 
 return Public
