@@ -22,6 +22,7 @@ local zoneSize = ShootZone.Size
 -- Folga para variação de latência, sem aumentar a taxa média de arremessos
 local JITTER_TOLERANCE = 0.1
 local nextShotAt: { [Player]: number } = {}
+local random = Random.new()
 
 local Local = {}
 local Public = {}
@@ -55,33 +56,39 @@ function Local.Shoot(player: Player)
 
   local onZone, playerPos = Local.onZone(player)
   if not onZone then return end
-  if not DataStoreManager.GetData(player) then return end
+  local data = DataStoreManager.GetData(player)
+  if not data then return end
 
-  nextShotAt[player] = math.max(now, allowedAt) + ShotConfig.COOLDOWN
+  local cooldown = ShotConfig.COOLDOWN / Local.getUpgradeValue(data, "ShootRate")
+  local balls = Local.getUpgradeValue(data, "BasketAmount")
+  nextShotAt[player] = math.max(now, allowedAt) + cooldown
+
+  -- Um sorteio por arremesso, não por bola
+  local multiplier = Local.rollMultiplier(Local.getUpgradeValue(data, "ShootLuck"))
+  local amount = Local.getUpgradeValue(data, "ShootValue") * balls * multiplier
 
   -- O servidor paga sozinho quando a bola chegaria na cesta
   local _, flightTime = ShotConfig.GetFlightTimes(playerPos.Y, basket.Position.Y)
-  task.delay(flightTime, Local.GiveShoot, player)
+  task.delay(flightTime, Currency.Add, player, "Shoot", amount)
 
-  ShootEvent:FireClient(player, playerPos)
+  ShootEvent:FireClient(player, playerPos, balls, cooldown)
 end
 
-function Local.GiveShoot(player: Player)
-  local amount = Local.calculateShootValue(player)
-  if amount == -1 then return end
-  Currency.Add(player, "Shoot", amount)
+function Local.getUpgradeValue(data, name: string): number
+  local conf = UpgradeConfig[name]
+  return conf.BaseValue + (conf.Increment * data.Upgrades[name].Level)
 end
 
-function Local.calculateShootValue(player: Player): number
-  local data = DataStoreManager.GetData(player)
-  if not data then return -1 end
+function Local.rollMultiplier(luck: number): number
+  local roll = random:NextNumber()
+  local threshold = 0
 
-  local UpgradeConf = UpgradeConfig.ShootValue
-  if not UpgradeConf then return -1 end
+  for _, rare in ipairs(ShotConfig.RARE_BASKETS) do
+    threshold += rare.chance * luck
+    if roll < threshold then return rare.multiplier end
+  end
 
-  local shootValue = UpgradeConf.BaseValue + (UpgradeConf.Increment * data.Upgrades.ShootValue.Level)
-
-  return shootValue
+  return 1
 end
 
 return Public

@@ -25,8 +25,8 @@ function Public.BuyUpgrade(player: Player, UpgradeName: string, isBuyMax: boolea
   local UpgradeMaxed = Upgrade.Maxed
   if UpgradeMaxed then return end
   
-  local upgradeCost = Local.currentUpgradeCost(player, UpgradeName, Upgrade.Level)
-  if upgradeCost == -1 then return end 
+  if not UpgradeConfig[UpgradeName] then return end
+  local upgradeCost = Local.getCost(UpgradeName, Upgrade.Level)
 
   if PlayerShoot < upgradeCost then return end
 
@@ -36,8 +36,7 @@ function Public.BuyUpgrade(player: Player, UpgradeName: string, isBuyMax: boolea
     data.Upgrades[UpgradeName].Maxed = true 
   end
 
-  local nextUpgradeCost = Local.calculateNextUpgradeCost(player, UpgradeName, Upgrade.Level)
-  if nextUpgradeCost == -1 then return end
+  local nextUpgradeCost = Local.getCost(UpgradeName, Upgrade.Level)
 
   data.Upgrades[UpgradeName].Cost = nextUpgradeCost
 
@@ -66,27 +65,17 @@ function Local.calculateCurrentBuff(player: Player, UpgradeName: string, Upgrade
 
   local buff = UpgradeConf.BaseValue + (UpgradeConf.Increment * UpgradeLevel)
 
-  return buff
+  -- Evita exibir valores como 1.2000000000000002
+  return math.round(buff * 100) / 100
 end
 
-function Local.currentUpgradeCost(player: Player, UpgradeName: string, UpgradeLevel: number): number
+-- Preço para comprar o próximo nível, partindo de `level`
+function Local.getCost(UpgradeName: string, level: number): number
   local UpgradeConf = UpgradeConfig[UpgradeName]
-  if not UpgradeConf then return -1 end
 
-  if UpgradeLevel == 0 then return UpgradeConf.BaseCost end
+  if level == 0 then return UpgradeConf.BaseCost end
 
-  local cost = UpgradeConf.BaseCost * (UpgradeConf.GrowthFactor * (UpgradeLevel^2))
-
-  return cost
-end
-
-function Local.calculateNextUpgradeCost(player: Player, UpgradeName: string, UpgradeLevel: number): number
-  local UpgradeConf = UpgradeConfig[UpgradeName]
-  if not UpgradeConf then return -1 end
-
-  local nextCost = UpgradeConf.BaseCost * (UpgradeConf.GrowthFactor * ((UpgradeLevel + 1)^2))
-
-  return nextCost
+  return UpgradeConf.BaseCost * (UpgradeConf.GrowthFactor * (level^2))
 end
 
 return Public
