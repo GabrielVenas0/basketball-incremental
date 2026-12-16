@@ -36,6 +36,14 @@ Public.DEFAULT_PLAYER_DATA = {
     RebirthMultiplier = {
       Level = 0,
       Maxed = false
+    },
+    ShootDiscount = {
+      Level = 0,
+      Maxed = false
+    },
+    RareValue = {
+      Level = 0,
+      Maxed = false
     }
   },
 

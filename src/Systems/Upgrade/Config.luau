@@ -4,7 +4,8 @@ export type UpgradesType = {
   MaxLevel: number,
   BaseValue: number,
   Increment: number,
-  Currency: string? -- moeda usada na compra; sem o campo é Shoot
+  Currency: string?, -- moeda usada na compra; sem o campo é Shoot
+  IsPercent: boolean? -- o card mostra o valor como porcentagem
 }
 
 local Public: { [string]: UpgradesType } = {
@@ -42,7 +43,7 @@ local Public: { [string]: UpgradesType } = {
   ShootMultiplier = {
     Currency = "Rebirths",
     BaseCost = 1,
-    GrowthFactor = 1.1,
+    GrowthFactor = 1.25,
     MaxLevel = 99,
     BaseValue = 1, -- multiplicador do Shoot ganho: nível 0 = 1x, nível 1 = 2x
     Increment = 1
@@ -50,10 +51,27 @@ local Public: { [string]: UpgradesType } = {
   RebirthMultiplier = {
     Currency = "Rebirths",
     BaseCost = 5,
-    GrowthFactor = 1.15,
+    GrowthFactor = 1.4,
     MaxLevel = 99,
     BaseValue = 1, -- multiplicador dos Rebirths ganhos
     Increment = 1
+  },
+  ShootDiscount = {
+    Currency = "Rebirths",
+    BaseCost = 3,
+    GrowthFactor = 1.4,
+    MaxLevel = 25,
+    BaseValue = 0, -- desconto nos upgrades de Shoot: nível 25 = 50%
+    Increment = 0.02,
+    IsPercent = true
+  },
+  RareValue = {
+    Currency = "Rebirths",
+    BaseCost = 5,
+    GrowthFactor = 1.5,
+    MaxLevel = 20,
+    BaseValue = 1, -- multiplica o valor das cestas raras (não a chance): nível 20 = 3x
+    Increment = 0.1
   }
 }
 

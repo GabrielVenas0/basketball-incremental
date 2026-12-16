@@ -37,7 +37,7 @@ function Public.BuyUpgrade(player: Player, UpgradeName: string, isBuyMax: boolea
   local Upgrade = Local.getState(data, UpgradeName)
   if Upgrade.Maxed then return end
 
-  local upgradeCost = Local.getCost(UpgradeName, Upgrade.Level)
+  local upgradeCost = Local.getCost(data, UpgradeName, Upgrade.Level)
   if Currency.Get(player, currency) < upgradeCost then return end
 
   Currency.Remove(player, currency, upgradeCost)
@@ -46,10 +46,15 @@ function Public.BuyUpgrade(player: Player, UpgradeName: string, isBuyMax: boolea
     Upgrade.Maxed = true
   end
 
-  Local.sendUpgrade(player, UpgradeName, Upgrade)
+  -- O desconto muda o preço dos upgrades de Shoot: reenvia todos os cards
+  if UpgradeName == "ShootDiscount" then
+    Public.SyncAll(player, data)
+  else
+    Local.sendUpgrade(player, data, UpgradeName)
+  end
 
   -- Lê o saldo de novo: o de antes da compra já não vale
-  local nextUpgradeCost = Local.getCost(UpgradeName, Upgrade.Level)
+  local nextUpgradeCost = Local.getCost(data, UpgradeName, Upgrade.Level)
   if isBuyMax == true and not Upgrade.Maxed and nextUpgradeCost <= Currency.Get(player, currency) then
     Public.BuyUpgrade(player, UpgradeName, isBuyMax)
   end
@@ -72,7 +77,8 @@ function Local.getState(data: UpgradeData, UpgradeName: string): UpgradeState
   return data.Upgrades[UpgradeName]
 end
 
-function Local.sendUpgrade(player: Player, UpgradeName: string, Upgrade: UpgradeState)
+function Local.sendUpgrade(player: Player, data: UpgradeData, UpgradeName: string)
+  local Upgrade = Local.getState(data, UpgradeName)
   local UpgradeBuff = Local.calculateBuff(UpgradeName, Upgrade.Level)
   local currency = Local.getCurrency(UpgradeName)
 
@@ -91,7 +97,8 @@ function Local.sendUpgrade(player: Player, UpgradeName: string, Upgrade: Upgrade
     MaxLevel = UpgradeConfig[UpgradeName].MaxLevel,
     Buff = UpgradeBuff,
     NextBuff = NextBuff,
-    Cost = Local.getCost(UpgradeName, Upgrade.Level),
+    Cost = Local.getCost(data, UpgradeName, Upgrade.Level),
+    IsPercent = UpgradeConfig[UpgradeName].IsPercent,
     Currency = currency,
     Maxed = Upgrade.Maxed
   })
@@ -118,7 +125,7 @@ end
 -- Envia o estado de todos os upgrades; usado ao entrar e depois de um Rebirth
 function Public.SyncAll(player: Player, data: UpgradeData)
   for UpgradeName in pairs(UpgradeConfig) do
-    Local.sendUpgrade(player, UpgradeName, Local.getState(data, UpgradeName))
+    Local.sendUpgrade(player, data, UpgradeName)
   end
 end
 
@@ -132,10 +139,17 @@ function Local.calculateBuff(UpgradeName: string, UpgradeLevel: number): number
 end
 
 -- Preço para comprar o próximo nível, partindo de `level`
-function Local.getCost(UpgradeName: string, level: number): number
+function Local.getCost(data: UpgradeData, UpgradeName: string, level: number): number
   local UpgradeConf = UpgradeConfig[UpgradeName]
+  local cost = UpgradeConf.BaseCost * UpgradeConf.GrowthFactor ^ level
 
-  return math.floor(UpgradeConf.BaseCost * UpgradeConf.GrowthFactor ^ level)
+  -- O desconto de Rebirth vale só para os upgrades comprados com Shoot
+  if Local.getCurrency(UpgradeName) == "Shoot" then
+    cost *= 1 - Public.GetValue(data, "ShootDiscount")
+  end
+
+  -- A folga evita que o erro de ponto flutuante tire 1 de um preço exato
+  return math.floor(cost + 1e-6)
 end
 
 return Public

@@ -85,9 +85,10 @@ function Local.Shoot(player: Player)
     data.WelcomeGiftGiven = true
   end
 
-  local multiplier = if rare then rare.multiplier else 1
-  local amount = Local.getUpgradeValue(data, "ShootValue") * balls * multiplier
-    * Local.getUpgradeValue(data, "ShootMultiplier")
+  local multiplier = if rare then rare.multiplier * Local.getUpgradeValue(data, "RareValue") else 1
+  -- Shoot é sempre inteiro (a folga cobre o erro de ponto flutuante)
+  local amount = math.floor(Local.getUpgradeValue(data, "ShootValue") * balls * multiplier
+    * Local.getUpgradeValue(data, "ShootMultiplier") + 1e-6)
 
   -- O servidor paga sozinho quando a bola chegaria na cesta
   local _, flightTime = ShotConfig.GetFlightTimes(playerPos.Y, basket.Position.Y)

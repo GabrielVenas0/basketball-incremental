@@ -67,6 +67,7 @@ type UpgradeInfo = {
   NextBuff: number?, -- só nos upgrades de Rebirth: mostra "atual > próximo"
   Cost: number,
   Currency: string,
+  IsPercent: boolean?,
   Maxed: boolean
 }
 
@@ -86,16 +87,23 @@ function Local.updateUpgradeUI(Upgrade: UpgradeInfo)
   end
 end
 
+local function formatBuff(value: number, isPercent: boolean?): string
+  if isPercent then
+    return tostring(math.round(value * 100)) .. "%"
+  end
+  return tostring(value)
+end
+
 function Local.renderCard(frame: Instance, Upgrade: UpgradeInfo)
-  local buffText = tostring(Upgrade.Buff)
+  local buffText = formatBuff(Upgrade.Buff, Upgrade.IsPercent)
   if Upgrade.NextBuff then
-    buffText = buffText .. " > " .. tostring(Upgrade.NextBuff)
+    buffText = buffText .. " > " .. formatBuff(Upgrade.NextBuff, Upgrade.IsPercent)
   end
 
   if Upgrade.Maxed then
     setText(frame, "Level", "MAXED")
     setText(frame, "Cost", "MAXED")
-    setText(frame, "CurrentBuff", tostring(Upgrade.Buff))
+    setText(frame, "CurrentBuff", formatBuff(Upgrade.Buff, Upgrade.IsPercent))
     for _, button in ipairs(UpgradeButtons) do
       if button.Parent == frame then
         button.Active = false
