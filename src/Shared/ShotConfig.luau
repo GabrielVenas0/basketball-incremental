@@ -27,4 +27,19 @@ function ShotConfig.GetFlightTimes(startY: number, basketY: number): (number, nu
   return riseTime, riseTime + descentTime
 end
 
+-- A área de arremesso pode ter várias partes: todo BasePart chamado "ShootZone" no Workspace.
+-- Cada uma vale como uma caixa, mesmo que esteja girada
+function ShotConfig.IsInShootZone(position: Vector3): boolean
+  for _, part in workspace:GetChildren() do
+    if part.Name == "ShootZone" and part:IsA("BasePart") then
+      local offset = part.CFrame:PointToObjectSpace(position)
+      local half = part.Size / 2
+      if math.abs(offset.X) <= half.X and math.abs(offset.Y) <= half.Y and math.abs(offset.Z) <= half.Z then
+        return true
+      end
+    end
+  end
+  return false
+end
+
 return ShotConfig

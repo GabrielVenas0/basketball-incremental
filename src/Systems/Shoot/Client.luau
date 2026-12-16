@@ -14,12 +14,9 @@ local ShootEvent = RemoteManager.GetEvent("ShootEvent")
 local ShootRejectedEvent = RemoteManager.GetEvent("ShootRejectedEvent")
 local player = Players.LocalPlayer
 
-local ShootZone = Workspace:WaitForChild("ShootZone") :: BasePart
 local ball = Workspace:WaitForChild("Ball") :: BasePart
 local basket = Workspace:WaitForChild("Basket") :: BasePart
 
-local zonePos = ShootZone.Position
-local zoneSize = ShootZone.Size
 local basketPos = basket.Position
 
 local Local = {}
@@ -56,11 +53,7 @@ function Local.onZone(player: Player): boolean
 
   local playerPos = HumanoidRootPart.Position
 
-  local insideX = math.abs(playerPos.X - zonePos.X) <= (zoneSize.X / 2)
-  local insideY = math.abs(playerPos.Y - zonePos.Y) <= (zoneSize.Y / 2)
-  local insideZ = math.abs(playerPos.Z - zonePos.Z) <= (zoneSize.Z / 2)
-  
-  return insideX and insideY and insideZ
+  return ShotConfig.IsInShootZone(playerPos)
 end
 
 -- O servidor recusou o arremesso por estar cedo: alinha o cooldown local com o dele

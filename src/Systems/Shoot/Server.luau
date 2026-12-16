@@ -14,12 +14,7 @@ local ShootEvent = RemoteManager.GetEvent("ShootEvent")
 local RareAnnounceEvent = RemoteManager.GetEvent("RareAnnounceEvent")
 local ShootRejectedEvent = RemoteManager.GetEvent("ShootRejectedEvent")
 
-local ShootZone = Workspace:WaitForChild("ShootZone")
-
 local basket = Workspace:WaitForChild("Basket") :: BasePart
-
-local zonePos = ShootZone.Position
-local zoneSize = ShootZone.Size
 
 -- Folga para variação de latência, sem aumentar a taxa média de arremessos
 local JITTER_TOLERANCE = 0.1
@@ -47,11 +42,7 @@ function Local.onZone(player: Player): (boolean, Vector3)
   if not HumanoidRootPart then return false, Vector3.zero end
   local playerPos = HumanoidRootPart.Position
 
-  local insideX = math.abs(playerPos.X - zonePos.X) <= (zoneSize.X / 2)
-  local insideY = math.abs(playerPos.Y - zonePos.Y) <= (zoneSize.Y / 2)
-  local insideZ = math.abs(playerPos.Z - zonePos.Z) <= (zoneSize.Z / 2)
-  
-  return insideX and insideY and insideZ, playerPos
+  return ShotConfig.IsInShootZone(playerPos), playerPos
 end
 
 function Local.Shoot(player: Player)
