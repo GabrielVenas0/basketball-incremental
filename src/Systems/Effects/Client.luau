@@ -15,10 +15,10 @@ local player = Players.LocalPlayer
 local basket = Workspace:WaitForChild("Basket") :: BasePart
 
 local STYLES = {
-  Perfeita = { label = "PERFEITA!", color = Color3.fromRGB(90, 220, 255), pitch = 1 },
-  Epica = { label = "ÉPICA!", color = Color3.fromRGB(190, 110, 255), pitch = 1.2, zoom = true },
-  Lendaria = { label = "LENDÁRIA!", color = Color3.fromRGB(255, 190, 40), pitch = 1.4, cutscene = true },
-  Mitica = { label = "MÍTICA!", color = Color3.fromRGB(255, 70, 90), pitch = 1.6, cutscene = true },
+  Perfeita = { label = "PERFECT!", color = Color3.fromRGB(90, 220, 255), pitch = 1 },
+  Epica = { label = "EPIC!", color = Color3.fromRGB(190, 110, 255), pitch = 1.2, zoom = true },
+  Lendaria = { label = "LEGENDARY!", color = Color3.fromRGB(255, 190, 40), pitch = 1.4, cutscene = true },
+  Mitica = { label = "MYTHIC!", color = Color3.fromRGB(255, 70, 90), pitch = 1.6, cutscene = true },
 }
 
 local Local = {}
@@ -35,7 +35,7 @@ function Public.Init()
   gui.ResetOnSpawn = false
   gui.Parent = player:WaitForChild("PlayerGui")
 
-  skipButton = Local.createButton("Pular", UDim2.new(0.5, -60, 0.82, 0))
+  skipButton = Local.createButton("Skip", UDim2.new(0.5, -60, 0.82, 0))
   skipButton.Visible = false
   skipButton.Activated:Connect(function()
     if stopCutscene then stopCutscene() end
@@ -49,7 +49,7 @@ function Public.Init()
   end)
 
   RareAnnounceEvent.OnClientEvent:Connect(function(name: string)
-    Local.showText(`{name} fez uma cesta MÍTICA!`, STYLES.Mitica.color, 0.12)
+    Local.showText(`{name} hit a MYTHIC basket!`, STYLES.Mitica.color, 0.12)
   end)
 end
 
@@ -63,7 +63,7 @@ function Public.Play(rarity: string, amountText: string, isGift: boolean, flight
   end
 
   task.delay(flightTime, function()
-    local prefix = if isGift then "Presente de boas-vindas! " else ""
+    local prefix = if isGift then "Welcome gift! " else ""
     Local.showText(`{prefix}{style.label} +{amountText}`, style.color, 0.25)
     Local.glow(style.color, style.pitch)
     if style.zoom then Local.zoom() end
