@@ -11,6 +11,11 @@ local RebirthEvent = RemoteManager.GetEvent("RebirthEvent")
 local player = Players.LocalPlayer
 local PlayerGui = player:WaitForChild("PlayerGui")
 
+-- Nomes esperados dentro do SurfaceGui SurfaceGuis.RebirthBoard (feito no Studio)
+local BOARD_NAME = "RebirthBoard"
+local BUTTON_NAME = "RebirthButton" -- TextButton que pede o Rebirth
+local AMOUNT_NAME = "RebirthAmount" -- TextLabel que mostra "0 (+0)"
+
 local FONT = Enum.Font.FredokaOne
 local COLOR_PANEL = Color3.fromRGB(40, 48, 62)
 local COLOR_GREEN = Color3.fromRGB(39, 174, 96)
@@ -21,6 +26,8 @@ local Local = {}
 local Public = {}
 
 local shoot: NumberValue? = nil
+local rebirthButton: TextButton? = nil
+local amountLabel: TextLabel? = nil
 local ui: { [string]: any } = {}
 
 local function create(className: string, props: { [string]: any }, parent: Instance): any
@@ -30,10 +37,6 @@ local function create(className: string, props: { [string]: any }, parent: Insta
   end
   instance.Parent = parent
   return instance
-end
-
-local function addRoundedLook(target: GuiObject, radius: number)
-  create("UICorner", { CornerRadius = UDim.new(0, radius) }, target)
 end
 
 local function newLabel(parent: Instance, name: string, height: number, textSize: number): TextLabel
@@ -59,41 +62,15 @@ local function newButton(parent: Instance, name: string, text: string, color: Co
     Text = text,
     TextSize = 20,
     TextColor3 = Color3.new(1, 1, 1),
-    AutoButtonColor = true,
   }, parent)
-  addRoundedLook(button, 8)
+  create("UICorner", { CornerRadius = UDim.new(0, 8) }, button)
   create("UIStroke", { Thickness = 1.5 }, button)
   return button
 end
 
-local function newList(parent: Instance)
-  create("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, parent)
-  create("UIPadding", {
-    PaddingTop = UDim.new(0, 10),
-    PaddingBottom = UDim.new(0, 10),
-    PaddingLeft = UDim.new(0, 10),
-    PaddingRight = UDim.new(0, 10),
-  }, parent)
-end
-
--- UI feita por script para não depender do Studio; dá para trocar depois sem mexer na lógica
-function Local.buildUI()
-  local gui = create("ScreenGui", { Name = "RebirthGui", ResetOnSpawn = false }, PlayerGui)
-
-  local panel = create("Frame", {
-    Name = "Panel",
-    AnchorPoint = Vector2.new(0, 0.5),
-    Position = UDim2.new(0, 12, 0.5, 0),
-    Size = UDim2.fromOffset(190, 0),
-    AutomaticSize = Enum.AutomaticSize.Y,
-    BackgroundColor3 = COLOR_PANEL,
-  }, gui)
-  addRoundedLook(panel, 12)
-  newList(panel)
-
-  ui.rebirthsLabel = newLabel(panel, "Rebirths", 24, 22)
-  ui.gainLabel = newLabel(panel, "Gain", 20, 16)
-  ui.rebirthButton = newButton(panel, "RebirthButton", "Rebirth", COLOR_GREEN)
+-- A janela de confirmação é feita por script: o board do Studio não tem uma
+function Local.buildConfirm()
+  local gui = create("ScreenGui", { Name = "RebirthConfirmGui", ResetOnSpawn = false }, PlayerGui)
 
   local confirm = create("Frame", {
     Name = "Confirm",
@@ -103,62 +80,90 @@ function Local.buildUI()
     AutomaticSize = Enum.AutomaticSize.Y,
     BackgroundColor3 = COLOR_PANEL,
     Visible = false,
-    ZIndex = 5,
   }, gui)
-  addRoundedLook(confirm, 12)
-  newList(confirm)
+  create("UICorner", { CornerRadius = UDim.new(0, 12) }, confirm)
+  create("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, confirm)
+  create("UIPadding", {
+    PaddingTop = UDim.new(0, 10),
+    PaddingBottom = UDim.new(0, 10),
+    PaddingLeft = UDim.new(0, 10),
+    PaddingRight = UDim.new(0, 10),
+  }, confirm)
 
   local message = newLabel(confirm, "Message", 0, 20)
   message.AutomaticSize = Enum.AutomaticSize.Y
+
   ui.confirmFrame = confirm
   ui.messageLabel = message
   ui.confirmButton = newButton(confirm, "Yes", "Confirm", COLOR_GREEN)
   ui.cancelButton = newButton(confirm, "No", "Cancel", COLOR_RED)
 end
 
-function Local.getGain(): number
-  if not shoot then return 0 end
-  return RebirthConfig.GetGain(shoot.Value)
-end
-
-function Local.refresh()
-  local gain = Local.getGain()
-  local rebirths = player:GetAttribute("Rebirths") or 0
-
-  ui.rebirthsLabel.Text = "Rebirths: " .. FormatNumber(rebirths)
-
-  if gain > 0 then
-    ui.gainLabel.Text = "+" .. FormatNumber(gain) .. (if gain == 1 then " Rebirth" else " Rebirths")
-    ui.rebirthButton.BackgroundColor3 = COLOR_GREEN
-    ui.rebirthButton.AutoButtonColor = true
-  else
-    ui.gainLabel.Text = "Need " .. FormatNumber(RebirthConfig.SHOOT_PER_REBIRTH) .. " Shoot"
-    ui.rebirthButton.BackgroundColor3 = COLOR_DISABLED
-    ui.rebirthButton.AutoButtonColor = false
-    ui.confirmFrame.Visible = false
+-- Liga o botão e o texto do board do Studio; sem eles o Rebirth não tem como ser pedido
+function Local.bindBoard()
+  local board = PlayerGui:WaitForChild("SurfaceGuis"):WaitForChild(BOARD_NAME, 10)
+  if not board then
+    warn("Board de Rebirth não encontrado em SurfaceGuis: " .. BOARD_NAME)
+    return
   end
 
-  if ui.confirmFrame.Visible then
-    Local.updateMessage(gain)
+  local button = board:FindFirstChild(BUTTON_NAME, true)
+  local label = board:FindFirstChild(AMOUNT_NAME, true)
+  if not (button and button:IsA("TextButton")) then
+    warn(`{BOARD_NAME}: falta um TextButton chamado {BUTTON_NAME}`)
+    return
   end
-end
+  if not (label and label:IsA("TextLabel")) then
+    warn(`{BOARD_NAME}: falta um TextLabel chamado {AMOUNT_NAME}`)
+    return
+  end
 
-function Local.updateMessage(gain: number)
-  ui.messageLabel.Text = "Rebirth for +" .. FormatNumber(gain) .. (if gain == 1 then " Rebirth" else " Rebirths")
-    .. "?\nYou will lose all your Shoot and upgrades."
-end
+  rebirthButton = button
+  amountLabel = label
+  ui.activeColor = button.BackgroundColor3
 
-function Public.Init()
-  Local.buildUI()
-  Local.refresh()
-
-  ui.rebirthButton.Activated:Connect(function()
+  button.Activated:Connect(function()
     local gain = Local.getGain()
     if gain < 1 then return end
 
     Local.updateMessage(gain)
     ui.confirmFrame.Visible = true
   end)
+end
+
+function Local.getGain(): number
+  if not shoot then return 0 end
+
+  local multiplier = player:GetAttribute("RebirthMultiplier") or 1
+  return RebirthConfig.GetGain(shoot.Value, multiplier)
+end
+
+function Local.refresh()
+  local gain = Local.getGain()
+  local rebirths = player:GetAttribute("Rebirths") or 0
+
+  if amountLabel then
+    amountLabel.Text = FormatNumber(rebirths) .. " (+" .. FormatNumber(gain) .. ")"
+  end
+
+  if rebirthButton then
+    rebirthButton.BackgroundColor3 = if gain > 0 then ui.activeColor else COLOR_DISABLED
+  end
+
+  if gain < 1 then
+    ui.confirmFrame.Visible = false
+  elseif ui.confirmFrame.Visible then
+    Local.updateMessage(gain)
+  end
+end
+
+function Local.updateMessage(gain: number)
+  ui.messageLabel.Text = "Rebirth for +" .. FormatNumber(gain) .. (if gain == 1 then " Rebirth" else " Rebirths")
+    .. "?\nYou will lose all your Shoot and Shoot upgrades."
+end
+
+function Public.Init()
+  Local.buildConfirm()
 
   ui.cancelButton.Activated:Connect(function()
     ui.confirmFrame.Visible = false
@@ -173,10 +178,13 @@ function Public.Init()
   end)
 
   player:GetAttributeChangedSignal("Rebirths"):Connect(Local.refresh)
+  player:GetAttributeChangedSignal("RebirthMultiplier"):Connect(Local.refresh)
 end
 
 -- O saldo de Shoot é replicado pelo leaderstats, que só existe depois do perfil carregar
 function Public.Start()
+  Local.bindBoard()
+
   local leaderstats = player:WaitForChild("leaderstats")
   shoot = leaderstats:WaitForChild("Shoot") :: NumberValue
 

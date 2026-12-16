@@ -1,5 +1,5 @@
 --!strict
--- Abrevia números grandes: 1200 -> "1,2K", 3400000 -> "3,4M"
+-- Abrevia números grandes: 1200 -> "1.2K", 3400000 -> "3.4M"
 local SUFFIXES = { "K", "M", "B", "T", "Qa", "Qi" }
 
 return function(value: number): string
@@ -15,5 +15,5 @@ return function(value: number): string
 
   -- Trunca para nunca mostrar mais do que o jogador tem
   local text = string.format("%.1f", math.floor(value * 10 + 1e-6) / 10)
-  return (string.gsub(string.gsub(text, "%.0$", ""), "%.", ",")) .. SUFFIXES[index]
+  return (string.gsub(text, "%.0$", "")) .. SUFFIXES[index]
 end

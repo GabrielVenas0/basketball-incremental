@@ -72,10 +72,8 @@ end
 function Local.Shoot(playerPos: Vector3, balls: number, serverCooldown: number, rarity: string?, amount: number, isGift: boolean)
   cooldown = serverCooldown
 
-  if rarity then
-    local _, flightTime = ShotConfig.GetFlightTimes(playerPos.Y, basketPos.Y)
-    Effects.Play(rarity, FormatNumber(amount), isGift, flightTime)
-  end
+  local _, flightTime = ShotConfig.GetFlightTimes(playerPos.Y, basketPos.Y)
+  Effects.Play(rarity, FormatNumber(amount), isGift, flightTime)
 
   -- Espalha as bolas lado a lado; todas chegam juntas na cesta
   for i = 1, balls do

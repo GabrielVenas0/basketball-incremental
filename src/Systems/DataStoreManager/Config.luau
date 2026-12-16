@@ -27,6 +27,26 @@ Public.DEFAULT_PLAYER_DATA = {
 
   Rebirths = 0,
 
+  -- Não são zerados pelo Rebirth
+  RebirthUpgrades = {
+    ShootMultiplier = {
+      Level = 0,
+      Maxed = false
+    },
+    RebirthMultiplier = {
+      Level = 0,
+      Maxed = false
+    },
+    ShootDiscount = {
+      Level = 0,
+      Maxed = false
+    },
+    RareValue = {
+      Level = 0,
+      Maxed = false
+    }
+  },
+
   ShotCount = 0,
   WelcomeGiftGiven = false
 }

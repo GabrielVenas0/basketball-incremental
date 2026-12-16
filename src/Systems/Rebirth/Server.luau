@@ -34,21 +34,22 @@ function Local.Rebirth(player: Player)
 
   local data = DataStoreManager.GetData(player)
   if not data then return end
-  if RebirthConfig.GetGain(data.leaderstats.Shoot) < 1 then return end
+  local multiplier = Upgrade.GetValue(data, "RebirthMultiplier")
+  if RebirthConfig.GetGain(data.leaderstats.Shoot, multiplier) < 1 then return end
 
   -- Bolas no ar são da rodada antiga: contam para este Rebirth e nenhuma paga depois do reset
   Shoot.PayPending(player)
-  local gain = RebirthConfig.GetGain(data.leaderstats.Shoot)
+  local gain = RebirthConfig.GetGain(data.leaderstats.Shoot, multiplier)
 
-  -- Zera tudo de uma vez. ShotCount e WelcomeGiftGiven ficam: não são progresso da rodada
+  -- Zera Shoot e upgrades de Shoot de uma vez. Ficam: ShotCount, WelcomeGiftGiven e os
+  -- upgrades de Rebirth (RebirthUpgrades), que foram comprados com Rebirths
   Currency.Remove(player, "Shoot", data.leaderstats.Shoot)
   for _, upgrade in data.Upgrades do
     upgrade.Level = 0
     upgrade.Maxed = false
   end
 
-  data.Rebirths += gain
-  player:SetAttribute("Rebirths", data.Rebirths)
+  Currency.Add(player, "Rebirths", gain)
 
   Upgrade.SyncAll(player, data)
 end
