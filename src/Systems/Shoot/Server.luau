@@ -8,6 +8,7 @@ local UpgradeConfig = require(ReplicatedStorage.Configs.UpgradeConfig)
 local DataStoreManager = require(ServerScriptService.Services.DataStoreManager) 
 local RemoteManager = require(ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("RemoteManager"))
 local Currency = require(ServerScriptService.Services.Currency)
+local Monetization = require(ServerScriptService.Services.Monetization)
 local ShotConfig = require(ReplicatedStorage:WaitForChild("ShotConfig"))
 
 local ShootEvent = RemoteManager.GetEvent("ShootEvent")
@@ -64,7 +65,8 @@ function Local.Shoot(player: Player)
   nextShotAt[player] = math.max(now, allowedAt) + cooldown
 
   -- Um sorteio por arremesso, não por bola
-  local rare = Local.rollRare(Local.getUpgradeValue(data, "ShootLuck"))
+  local luck = Local.getUpgradeValue(data, "ShootLuck") * Monetization.GetMultiplier(player, "LuckMultiplier")
+  local rare = Local.rollRare(luck)
 
   -- Presente de boas-vindas: não substitui uma Mítica sorteada (fica para o próximo arremesso)
   local isGift = false
@@ -79,7 +81,7 @@ function Local.Shoot(player: Player)
   local multiplier = if rare then rare.multiplier * Local.getUpgradeValue(data, "RareValue") else 1
   -- Shoot é sempre inteiro (a folga cobre o erro de ponto flutuante)
   local amount = math.floor(Local.getUpgradeValue(data, "ShootValue") * balls * multiplier
-    * Local.getUpgradeValue(data, "ShootMultiplier") + 1e-6)
+    * Local.getUpgradeValue(data, "ShootMultiplier") * Monetization.GetMultiplier(player, "ShootMultiplier") + 1e-6)
 
   -- O servidor paga sozinho quando a bola chegaria na cesta
   local _, flightTime = ShotConfig.GetFlightTimes(playerPos.Y, basket.Position.Y)

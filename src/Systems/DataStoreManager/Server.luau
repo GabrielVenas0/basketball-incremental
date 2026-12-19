@@ -121,6 +121,14 @@ function Public.OnBeforeRelease(callback: (Player) -> ())
   table.insert(releaseCallbacks, callback)
 end
 
+-- Salva já, sem esperar o salvamento automático (yield). Para depois de compras com Robux
+function Public.Save(player: Player)
+  local profile = Profiles[player]
+  if profile and profile:IsActive() then
+    profile:Save()
+  end
+end
+
 function Public.GetData(player: Player): PlayerDataConfig.PlayerData?
   local profile = Profiles[player]
   if not profile then return nil end

@@ -11,6 +11,9 @@
         },
         "UpgradeConfig": {
           "$path": "src/Systems/Upgrade/Config.luau"
+        },
+        "MonetizationConfig": {
+          "$path": "src/Systems/Monetization/Config.luau"
         }
       }
     },
@@ -25,6 +28,9 @@
         },
         "DataStoreManager": {
           "$path": "src/Systems/DataStoreManager/Server.luau"
+        },
+        "Monetization": {
+          "$path": "src/Systems/Monetization/Server.luau"
         },
         "Rebirth": {
           "$path": "src/Systems/Rebirth/Server.luau"
@@ -50,6 +56,9 @@
           },
           "Effects": {
             "$path": "src/Systems/Effects/Client.luau"
+          },
+          "Monetization": {
+            "$path": "src/Systems/Monetization/Client.luau"
           },
           "Rebirth": {
             "$path": "src/Systems/Rebirth/Client.luau"
