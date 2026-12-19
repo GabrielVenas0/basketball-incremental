@@ -73,10 +73,12 @@ end
 
 -- Valida o catálogo e cria os índices por Id. Erro de configuração falha alto, no início
 function Local.indexCatalog()
+  local unconfigured = {}
+
   for name, pass in MonetizationConfig.GamePasses do
     Local.validateRewards(name, pass.Rewards)
     if pass.Id == 0 then
-      warn(`Monetization: "{name}" sem Id no MonetizationConfig, ignorado`)
+      table.insert(unconfigured, name)
     else
       passNameById[pass.Id] = name
     end
@@ -88,10 +90,15 @@ function Local.indexCatalog()
     end
     Local.validateRewards(name, product.Rewards)
     if product.Id == 0 then
-      warn(`Monetization: "{name}" sem Id no MonetizationConfig, ignorado`)
+      table.insert(unconfigured, name)
     else
       productNameById[product.Id] = name
     end
+  end
+
+  if #unconfigured > 0 then
+    table.sort(unconfigured)
+    warn(`Monetization: {#unconfigured} item(ns) sem Id no MonetizationConfig, ignorados: {table.concat(unconfigured, ", ")}`)
   end
 end
 
