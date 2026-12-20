@@ -29,41 +29,42 @@ export type DevProductDef = {
 
 local Public = {}
 
--- Preços em Robux ficam no Creator Hub; os do comentário são a proposta de 19/12/2026.
+-- Preços em Robux ficam no Creator Hub; os do comentário são a proposta de 20/12/2026,
+-- ajustada pela loja de referência (faixa de 19 a 349 R$, bundle de todos os passes a 1.249 R$).
 -- Ids = 0: preencher depois de criar o item no Creator Hub.
 -- Atenção: AutoShoot, RebirthX2 e VIP ainda não têm efeito no jogo (ver ROADMAP). Crie os passes
 -- no Creator Hub com a venda desligada até a funcionalidade existir.
 local GamePasses: { [string]: GamePassDef } = {
-  -- 39 R$. Sem Effects: o sistema de Auto Shoot vai consultar Monetization.Owns(player, "AutoShoot")
+  -- 79 R$. Sem Effects: o sistema de Auto Shoot vai consultar Monetization.Owns(player, "AutoShoot")
   AutoShoot = {
     Id = 0,
     DisplayName = "Auto Shoot",
   },
-  -- 99 R$
+  -- 69 R$
   ShootX2 = {
     Id = 0,
     DisplayName = "2x Shoot",
     Effects = { ShootMultiplier = 2 },
   },
-  -- 129 R$. Item aleatório pago: precisa do painel de chances (ver ROADMAP)
+  -- 49 R$ (+22% no ganho médio, só). Item aleatório pago: precisa do painel de chances (ver ROADMAP)
   LuckyShots = {
     Id = 0,
     DisplayName = "Lucky Shots",
     Effects = { LuckMultiplier = 2 },
   },
-  -- 129 R$. O servidor ainda não aplica RebirthMultiplier de passe (ver ROADMAP)
+  -- 99 R$. O servidor ainda não aplica RebirthMultiplier de passe (ver ROADMAP)
   RebirthX2 = {
     Id = 0,
     DisplayName = "2x Rebirth",
     Effects = { RebirthMultiplier = 2 },
   },
-  -- 189 R$. Futuro: tag, aura, mais Diamonds
+  -- 99 R$ enquanto só dá +25% Shoot. Futuro: tag, aura, mais Diamonds (subir o efeito, não o preço)
   VIP = {
     Id = 0,
     DisplayName = "VIP",
     Effects = { ShootMultiplier = 1.25 },
   },
-  -- 79 R$. Compra única (o Roblox não deixa comprar o mesmo passe duas vezes) e o pacote é entregue uma só vez.
+  -- 49 R$. Compra única (o Roblox não deixa comprar o mesmo passe duas vezes) e o pacote é entregue uma só vez.
   -- Futuro: 3 Diamonds, poções e um acessório raro
   StarterPack = {
     Id = 0,
@@ -83,8 +84,6 @@ local DevProducts: { [string]: DevProductDef } = {
   ShootPack3 = { Id = 0, DisplayName = "200K Shoot", Rewards = { Shoot = 200000 } },
   -- 999 R$
   ShootPack4 = { Id = 0, DisplayName = "2M Shoot", Rewards = { Shoot = 2000000 } },
-  -- 4999 R$
-  ShootPack5 = { Id = 0, DisplayName = "25M Shoot", Rewards = { Shoot = 25000000 } },
 
   -- 25 R$
   RebirthPack1 = { Id = 0, DisplayName = "5 Rebirths", Rewards = { Rebirths = 5 } },
@@ -94,8 +93,6 @@ local DevProducts: { [string]: DevProductDef } = {
   RebirthPack3 = { Id = 0, DisplayName = "150 Rebirths", Rewards = { Rebirths = 150 } },
   -- 999 R$
   RebirthPack4 = { Id = 0, DisplayName = "1K Rebirths", Rewards = { Rebirths = 1000 } },
-  -- 4999 R$
-  RebirthPack5 = { Id = 0, DisplayName = "10K Rebirths", Rewards = { Rebirths = 10000 } },
 }
 
 Public.GamePasses = GamePasses
