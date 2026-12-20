@@ -61,7 +61,8 @@ function Local.Shoot(player: Player)
   if not data then return end
 
   local cooldown = ShotConfig.COOLDOWN / Local.getUpgradeValue(data, "ShootRate")
-  local balls = Local.getUpgradeValue(data, "BasketAmount")
+  local balls = math.floor(Local.getUpgradeValue(data, "BasketAmount")
+    * Monetization.GetMultiplier(player, "BallAmountMultiplier") + 1e-6)
   nextShotAt[player] = math.max(now, allowedAt) + cooldown
 
   -- Um sorteio por arremesso, não por bola

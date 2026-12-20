@@ -9,6 +9,7 @@ export type Rewards = { [string]: number }
 
 -- Chaves aceitas (o servidor aplica no arremesso):
 --   ShootMultiplier: multiplica o Shoot de cada arremesso
+--   BallAmountMultiplier: multiplica as bolas por arremesso (o Shoot do arremesso cresce junto)
 --   LuckMultiplier: multiplica a chance das cestas raras. Conta como item aleatório pago:
 --     não é oferecido onde o PolicyService restringe (ArePaidRandomItemsRestricted)
 -- Vários passes se multiplicam (2x e 1,25x dão 2,5x)
@@ -46,6 +47,13 @@ local GamePasses: { [string]: GamePassDef } = {
     DisplayName = "2x Shoot",
     Effects = { ShootMultiplier = 2 },
   },
+  -- 49 R$. Dobra as bolas por arremesso (como o "2x Bubble Amount" da referência); como o Shoot
+  -- do arremesso é proporcional às bolas, equivale a 2x Shoot e se multiplica com o ShootX2
+  BallsX2 = {
+    Id = 0,
+    DisplayName = "2x Ball Amount",
+    Effects = { BallAmountMultiplier = 2 },
+  },
   -- 49 R$ (+22% no ganho médio, só). Item aleatório pago: precisa do painel de chances (ver ROADMAP)
   LuckyShots = {
     Id = 0,
@@ -64,7 +72,7 @@ local GamePasses: { [string]: GamePassDef } = {
     DisplayName = "VIP",
     Effects = { ShootMultiplier = 1.25 },
   },
-  -- 49 R$. Compra única (o Roblox não deixa comprar o mesmo passe duas vezes) e o pacote é entregue uma só vez.
+  -- 19 R$ (a referência vende o dela por 9 R$ como primeira compra). Compra única (o Roblox não deixa comprar o mesmo passe duas vezes) e o pacote é entregue uma só vez.
   -- Futuro: 3 Diamonds, poções e um acessório raro
   StarterPack = {
     Id = 0,
