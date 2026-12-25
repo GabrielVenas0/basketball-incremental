@@ -33,7 +33,7 @@ local Public: { [string]: UpgradesType } = {
   BasketAmount = {
     BaseCost = 1000,
     GrowthFactor = 6,
-    MaxLevel = 6,
+    MaxLevel = 5, -- nível 5 = 6 bolas
     BaseValue = 1,
     Increment = 1
   },

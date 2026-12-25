@@ -48,7 +48,14 @@ Public.DEFAULT_PLAYER_DATA = {
   },
 
   ShotCount = 0,
-  WelcomeGiftGiven = false
+  WelcomeGiftGiven = false,
+
+  Monetization = {
+    -- Passes cuja recompensa única já foi entregue, por Id (ex.: StarterPack)
+    GrantedPasses = {} :: { [string]: boolean },
+    -- Últimos PurchaseId de developer products já pagos (impede pagar duas vezes)
+    ProcessedReceipts = {} :: { string }
+  }
 }
 
 -- Campos que já existiram no perfil e foram removidos; apagados dos perfis antigos ao carregar

@@ -7,6 +7,7 @@ local Debris = game:GetService("Debris")
 
 local RemoteManager = require(ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("RemoteManager"))
 local ShotConfig = require(ReplicatedStorage:WaitForChild("ShotConfig"))
+local BallPath = require(ReplicatedStorage:WaitForChild("BallPath"))
 local FormatNumber = require(ReplicatedStorage:WaitForChild("FormatNumber"))
 local Effects = require(script.Parent:WaitForChild("Effects"))
 
@@ -14,12 +15,9 @@ local ShootEvent = RemoteManager.GetEvent("ShootEvent")
 local ShootRejectedEvent = RemoteManager.GetEvent("ShootRejectedEvent")
 local player = Players.LocalPlayer
 
-local ShootZone = Workspace:WaitForChild("ShootZone") :: BasePart
 local ball = Workspace:WaitForChild("Ball") :: BasePart
 local basket = Workspace:WaitForChild("Basket") :: BasePart
 
-local zonePos = ShootZone.Position
-local zoneSize = ShootZone.Size
 local basketPos = basket.Position
 
 local Local = {}
@@ -27,7 +25,6 @@ local Public = {}
 
 local cooldown = ShotConfig.COOLDOWN
 local nextShotAt = 0
-local g = ShotConfig.GRAVITY
 
 function Public.Init()
   ShootEvent.OnClientEvent:Connect(Local.Shoot)
@@ -56,11 +53,7 @@ function Local.onZone(player: Player): boolean
 
   local playerPos = HumanoidRootPart.Position
 
-  local insideX = math.abs(playerPos.X - zonePos.X) <= (zoneSize.X / 2)
-  local insideY = math.abs(playerPos.Y - zonePos.Y) <= (zoneSize.Y / 2)
-  local insideZ = math.abs(playerPos.Z - zonePos.Z) <= (zoneSize.Z / 2)
-  
-  return insideX and insideY and insideZ
+  return ShotConfig.IsInShootZone(playerPos)
 end
 
 -- O servidor recusou o arremesso por estar cedo: alinha o cooldown local com o dele
@@ -75,50 +68,47 @@ function Local.Shoot(playerPos: Vector3, balls: number, serverCooldown: number, 
   local _, flightTime = ShotConfig.GetFlightTimes(playerPos.Y, basketPos.Y)
   Effects.Play(rarity, FormatNumber(amount), isGift, flightTime)
 
-  -- Espalha as bolas lado a lado; todas chegam juntas na cesta
-  for i = 1, balls do
-    local offset = (i - (balls + 1) / 2) * ball.Size.X
-    local toBasket = Vector3.new(basketPos.X - playerPos.X, 0, basketPos.Z - playerPos.Z)
-    local side = if toBasket.Magnitude > 0 then toBasket.Unit:Cross(Vector3.yAxis) else Vector3.xAxis
+  local toBasket = Vector3.new(basketPos.X - playerPos.X, 0, basketPos.Z - playerPos.Z)
+  local forward = if toBasket.Magnitude > 0 then toBasket.Unit else Vector3.zAxis
+  local side = forward:Cross(Vector3.yAxis)
 
-    Local.launchBall(playerPos + side * offset)
+  for i = 1, balls do
+    local path = BallPath.Plan(i, balls)
+    task.delay(path.delay, Local.launchBall, playerPos, side, path, flightTime)
   end
 end
 
-function Local.launchBall(startPos: Vector3)
+local SPIN = 9 -- radianos por segundo, para trás
+local DROP_TIME = 0.2 -- queda pela rede depois de passar no aro
+
+function Local.launchBall(startPos: Vector3, side: Vector3, path: BallPath.Ball, flightTime: number)
   local b = ball:Clone()
-  b.Position = startPos
   b.Anchored = true
   b.CanCollide = false
+  b.CanQuery = false
+  b.Position = startPos + side * BallPath.Side(0, path, ball.Size.X)
   b.Parent = Workspace
-  
-  local initalPos = b.Position
-  local riseTime, maxTime = ShotConfig.GetFlightTimes(initalPos.Y, basketPos.Y)
-  Debris:AddItem(b, (maxTime + 0.5))
-  
-  local vx = (basketPos.X - b.Position.X) / maxTime
-  local vz = (basketPos.Z - b.Position.Z) / maxTime
-  local vy0 = g * riseTime
-  
-  local t = 0
-  local flying = true
-  
+  Debris:AddItem(b, flightTime + DROP_TIME + 0.5)
+
+  local peakY = math.max(basketPos.Y + ShotConfig.ARC_HEIGHT + path.extraArc, startPos.Y)
+  local elapsed = 0
+
   task.spawn(function()
-    while flying do
-      local dt = task.wait()
-      
-      t = t + dt
-      if t >= maxTime then
-        t = maxTime
-        flying = false
-      end
-      
-      local x = initalPos.X + (vx * t)
-      local z = initalPos.Z + (vz * t)
-      local y = initalPos.Y + (vy0 * t) - (0.5 * g * (t^2))
-      
-      b.Position = Vector3.new(x, y, z)
-    end  
+    while elapsed < flightTime do
+      elapsed += task.wait()
+      local u = math.min(elapsed / flightTime, 1)
+
+      local flat = startPos:Lerp(basketPos, u) + side * BallPath.Side(u, path, ball.Size.X)
+      local y = BallPath.Height(u, startPos.Y, basketPos.Y, peakY)
+      b.CFrame = CFrame.new(flat.X, y, flat.Z) * CFrame.fromAxisAngle(side, elapsed * SPIN) * ball.CFrame.Rotation
+    end
+
+    local dropped = 0
+    while dropped < DROP_TIME do
+      dropped += task.wait()
+      b.Position = basketPos - Vector3.new(0, 20 * dropped * dropped + 8 * dropped, 0)
+    end
+    b:Destroy()
   end)
 end
 

@@ -15,7 +15,11 @@ local REMOTE_EVENTS = {
   "UpgradeSyncEvent",
 
 	-- Rebirth System
-	"RebirthEvent"
+	"RebirthEvent",
+
+	-- Monetization System
+	"MonetizationSyncEvent",
+	"MonetizationPromptEvent"
 }
 
 local REMOTE_FUNCTIONS = {}

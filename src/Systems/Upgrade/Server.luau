@@ -3,6 +3,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Currency = require(script.Parent.Currency)
+local Monetization = require(script.Parent.Monetization)
 local DataStoreManager = require(ServerScriptService.Services.DataStoreManager)
 local UpgradeConfig = require(ReplicatedStorage:WaitForChild("Configs"):WaitForChild("UpgradeConfig"))
 local RemoteManager = require(ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("RemoteManager"))
@@ -24,6 +25,11 @@ local Public = {}
 function Public.Init()
   UpgradeEvent.OnServerEvent:Connect(Public.BuyUpgrade)
   UpgradeSyncEvent.OnServerEvent:Connect(Local.sendSnapshot)
+  -- Política e passes mudam o card de sorte e as chances mostradas
+  Monetization.OnStateChanged(function(player)
+    local data = DataStoreManager.GetData(player)
+    if data then Public.SyncAll(player, data :: any) end
+  end)
 end
 
 function Public.BuyUpgrade(player: Player, UpgradeName: string, isBuyMax: boolean)
@@ -32,6 +38,7 @@ function Public.BuyUpgrade(player: Player, UpgradeName: string, isBuyMax: boolea
 
   local data = DataStoreManager.GetData(player)
   if not data then return end
+  if Local.isBlocked(player, UpgradeName) then return end
 
   local currency = Local.getCurrency(UpgradeName)
   local Upgrade = Local.getState(data, UpgradeName)
@@ -69,6 +76,20 @@ function Local.getCurrency(UpgradeName: string): string
   return UpgradeConfig[UpgradeName].Currency or "Shoot"
 end
 
+-- ShootLuck muda as chances de um sorteio e pode ser comprado com Shoot vindo de Robux:
+-- é item aleatório pago, bloqueado onde o PolicyService restringe
+function Local.isBlocked(player: Player, UpgradeName: string): boolean
+  return UpgradeName == "ShootLuck" and Monetization.IsPaidRandomRestricted(player)
+end
+
+-- Atributos lidos pelo painel de chances do cliente
+function Local.publishLuck(player: Player, level: number)
+  player:SetAttribute("PaidRandomRestricted", Monetization.IsPaidRandomRestricted(player))
+  player:SetAttribute("LuckLevel", level)
+  player:SetAttribute("LuckPassMultiplier", Monetization.GetMultiplier(player, "LuckMultiplier"))
+  player:SetAttribute("Luck", Monetization.GetLuck(player, Local.calculateBuff("ShootLuck", level)))
+end
+
 -- Upgrades de Rebirth ficam em outra tabela do perfil, para o reset não apagá-los
 function Local.getState(data: UpgradeData, UpgradeName: string): UpgradeState
   if Local.getCurrency(UpgradeName) == "Rebirths" then
@@ -91,6 +112,10 @@ function Local.sendUpgrade(player: Player, data: UpgradeData, UpgradeName: strin
     end
   end
 
+  if UpgradeName == "ShootLuck" then
+    Local.publishLuck(player, Upgrade.Level)
+  end
+
   UpgradeEvent:FireClient(player, {
     Name = UpgradeName,
     Level = Upgrade.Level,
@@ -100,7 +125,8 @@ function Local.sendUpgrade(player: Player, data: UpgradeData, UpgradeName: strin
     Cost = Local.getCost(data, UpgradeName, Upgrade.Level),
     IsPercent = UpgradeConfig[UpgradeName].IsPercent,
     Currency = currency,
-    Maxed = Upgrade.Maxed
+    Maxed = Upgrade.Maxed,
+    Restricted = Local.isBlocked(player, UpgradeName)
   })
 end
 

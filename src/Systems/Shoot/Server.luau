@@ -8,18 +8,14 @@ local UpgradeConfig = require(ReplicatedStorage.Configs.UpgradeConfig)
 local DataStoreManager = require(ServerScriptService.Services.DataStoreManager) 
 local RemoteManager = require(ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("RemoteManager"))
 local Currency = require(ServerScriptService.Services.Currency)
+local Monetization = require(ServerScriptService.Services.Monetization)
 local ShotConfig = require(ReplicatedStorage:WaitForChild("ShotConfig"))
 
 local ShootEvent = RemoteManager.GetEvent("ShootEvent")
 local RareAnnounceEvent = RemoteManager.GetEvent("RareAnnounceEvent")
 local ShootRejectedEvent = RemoteManager.GetEvent("ShootRejectedEvent")
 
-local ShootZone = Workspace:WaitForChild("ShootZone")
-
 local basket = Workspace:WaitForChild("Basket") :: BasePart
-
-local zonePos = ShootZone.Position
-local zoneSize = ShootZone.Size
 
 -- Folga para variação de latência, sem aumentar a taxa média de arremessos
 local JITTER_TOLERANCE = 0.1
@@ -47,11 +43,7 @@ function Local.onZone(player: Player): (boolean, Vector3)
   if not HumanoidRootPart then return false, Vector3.zero end
   local playerPos = HumanoidRootPart.Position
 
-  local insideX = math.abs(playerPos.X - zonePos.X) <= (zoneSize.X / 2)
-  local insideY = math.abs(playerPos.Y - zonePos.Y) <= (zoneSize.Y / 2)
-  local insideZ = math.abs(playerPos.Z - zonePos.Z) <= (zoneSize.Z / 2)
-  
-  return insideX and insideY and insideZ, playerPos
+  return ShotConfig.IsInShootZone(playerPos), playerPos
 end
 
 function Local.Shoot(player: Player)
@@ -69,11 +61,13 @@ function Local.Shoot(player: Player)
   if not data then return end
 
   local cooldown = ShotConfig.COOLDOWN / Local.getUpgradeValue(data, "ShootRate")
-  local balls = Local.getUpgradeValue(data, "BasketAmount")
+  local balls = math.floor(Local.getUpgradeValue(data, "BasketAmount")
+    * Monetization.GetMultiplier(player, "BallAmountMultiplier") + 1e-6)
   nextShotAt[player] = math.max(now, allowedAt) + cooldown
 
   -- Um sorteio por arremesso, não por bola
-  local rare = Local.rollRare(Local.getUpgradeValue(data, "ShootLuck"))
+  local luck = Monetization.GetLuck(player, Local.getUpgradeValue(data, "ShootLuck"))
+  local rare = Local.rollRare(luck)
 
   -- Presente de boas-vindas: não substitui uma Mítica sorteada (fica para o próximo arremesso)
   local isGift = false
@@ -88,7 +82,7 @@ function Local.Shoot(player: Player)
   local multiplier = if rare then rare.multiplier * Local.getUpgradeValue(data, "RareValue") else 1
   -- Shoot é sempre inteiro (a folga cobre o erro de ponto flutuante)
   local amount = math.floor(Local.getUpgradeValue(data, "ShootValue") * balls * multiplier
-    * Local.getUpgradeValue(data, "ShootMultiplier") + 1e-6)
+    * Local.getUpgradeValue(data, "ShootMultiplier") * Monetization.GetMultiplier(player, "ShootMultiplier") + 1e-6)
 
   -- O servidor paga sozinho quando a bola chegaria na cesta
   local _, flightTime = ShotConfig.GetFlightTimes(playerPos.Y, basket.Position.Y)
