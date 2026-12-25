@@ -8,6 +8,7 @@ local Configs = ReplicatedStorage:WaitForChild("Configs")
 local PlayerDataConfig = require(ReplicatedStorage.Configs.PlayerDataConfig)
 local ProfileStore = require(Packages:WaitForChild("ProfileStore")) 
 local ProfileConfig = require(Configs:WaitForChild("PlayerDataConfig"))
+local UpgradeConfig = require(Configs:WaitForChild("UpgradeConfig"))
 
 local DATA_STORE_KEY = 'Incremental_1'
 if RunService:IsStudio() then
@@ -66,6 +67,7 @@ function Local.LoadProfile(player: Player)
   profile:AddUserId(player.UserId)
   profile:Reconcile()
   Local.RemoveObsoleteFields(profile.Data)
+  Local.ClampUpgradeLevels(profile.Data)
 
   -- Dispara antes do último salvamento: saída do jogador ou desligamento do servidor
   profile.OnLastSave:Connect(function()
@@ -105,6 +107,19 @@ function Local.RemoveObsoleteFields(data: any)
   for _, upgrade in data.Upgrades do
     for _, field in ProfileConfig.REMOVED_UPGRADE_FIELDS do
       upgrade[field] = nil
+    end
+  end
+end
+
+-- Um upgrade cujo nível máximo diminuiu não pode continuar acima dele nos perfis antigos
+function Local.ClampUpgradeLevels(data: any)
+  for _, upgrades in { data.Upgrades, data.RebirthUpgrades } do
+    for name, state in upgrades do
+      local config = UpgradeConfig[name]
+      if config and state.Level >= config.MaxLevel then
+        state.Level = config.MaxLevel
+        state.Maxed = true
+      end
     end
   end
 end

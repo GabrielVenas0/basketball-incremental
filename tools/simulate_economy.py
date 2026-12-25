@@ -16,7 +16,7 @@ UPGRADES = {
     "ShootValue": (10, 1.12, 100, 1, 1),
     "ShootRate": (100, 4, 6, 1, 0.25),
     "ShootLuck": (500, 1.35, 20, 1, 0.1),
-    "BasketAmount": (1000, 6, 6, 1, 1),
+    "BasketAmount": (1000, 6, 5, 1, 1),
 }
 REBIRTH_UPGRADES = {
     "ShootMultiplier": (1, 1.25, 99, 1, 1),

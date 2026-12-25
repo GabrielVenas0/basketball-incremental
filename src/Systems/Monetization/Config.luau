@@ -55,7 +55,7 @@ local GamePasses: { [string]: GamePassDef } = {
   -- do arremesso é proporcional às bolas, equivale a 2x Shoot e se multiplica com o ShootX2
   BallsX2 = {
     Id = 0,
-    DisplayName = "2x Ball Amount",
+    DisplayName = "2x Shoot Amount",
     Effects = { BallAmountMultiplier = 2 },
   },
   -- 49 R$ (+22% no ganho médio, só). Item aleatório pago: o jogo mostra o painel de chances antes
