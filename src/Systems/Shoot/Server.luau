@@ -66,7 +66,7 @@ function Local.Shoot(player: Player)
   nextShotAt[player] = math.max(now, allowedAt) + cooldown
 
   -- Um sorteio por arremesso, não por bola
-  local luck = Local.getUpgradeValue(data, "ShootLuck") * Monetization.GetMultiplier(player, "LuckMultiplier")
+  local luck = Monetization.GetLuck(player, Local.getUpgradeValue(data, "ShootLuck"))
   local rare = Local.rollRare(luck)
 
   -- Presente de boas-vindas: não substitui uma Mítica sorteada (fica para o próximo arremesso)

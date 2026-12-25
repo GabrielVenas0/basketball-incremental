@@ -60,6 +60,9 @@
           "Monetization": {
             "$path": "src/Systems/Monetization/Client.luau"
           },
+          "Odds": {
+            "$path": "src/Systems/Odds/Client.luau"
+          },
           "Rebirth": {
             "$path": "src/Systems/Rebirth/Client.luau"
           },

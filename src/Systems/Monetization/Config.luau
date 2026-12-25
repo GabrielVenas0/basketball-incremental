@@ -18,6 +18,7 @@ export type Effects = { [string]: number }
 export type GamePassDef = {
   Id: number,
   DisplayName: string,
+  Disabled: boolean?, -- o servidor não abre a compra (ex.: efeito ainda não existe no jogo)
   Effects: Effects?, -- valem enquanto o jogador possuir o passe
   Rewards: Rewards?, -- entregues uma única vez, na primeira vez que o servidor vê o passe
 }
@@ -25,6 +26,7 @@ export type GamePassDef = {
 export type DevProductDef = {
   Id: number,
   DisplayName: string,
+  Disabled: boolean?, -- o servidor não abre a compra
   Rewards: Rewards, -- entregues a cada compra
 }
 
@@ -33,13 +35,15 @@ local Public = {}
 -- Preços em Robux ficam no Creator Hub; os do comentário são a proposta de 20/12/2026,
 -- ajustada pela loja de referência (faixa de 19 a 349 R$, bundle de todos os passes a 1.249 R$).
 -- Ids = 0: preencher depois de criar o item no Creator Hub.
--- Atenção: AutoShoot, RebirthX2 e VIP ainda não têm efeito no jogo (ver ROADMAP). Crie os passes
--- no Creator Hub com a venda desligada até a funcionalidade existir.
+-- Atenção: AutoShoot e RebirthX2 ainda não têm efeito no jogo (ver ROADMAP) e estão com
+-- Disabled = true. Crie-os no Creator Hub com a venda desligada até a funcionalidade existir:
+-- Disabled só impede a compra por dentro do jogo.
 local GamePasses: { [string]: GamePassDef } = {
   -- 79 R$. Sem Effects: o sistema de Auto Shoot vai consultar Monetization.Owns(player, "AutoShoot")
   AutoShoot = {
     Id = 0,
     DisplayName = "Auto Shoot",
+    Disabled = true,
   },
   -- 69 R$
   ShootX2 = {
@@ -54,7 +58,8 @@ local GamePasses: { [string]: GamePassDef } = {
     DisplayName = "2x Ball Amount",
     Effects = { BallAmountMultiplier = 2 },
   },
-  -- 49 R$ (+22% no ganho médio, só). Item aleatório pago: precisa do painel de chances (ver ROADMAP)
+  -- 49 R$ (+22% no ganho médio, só). Item aleatório pago: o jogo mostra o painel de chances antes
+  -- da compra; coloque as chances também na descrição do passe, que é vendido fora do jogo
   LuckyShots = {
     Id = 0,
     DisplayName = "Lucky Shots",
@@ -64,6 +69,7 @@ local GamePasses: { [string]: GamePassDef } = {
   RebirthX2 = {
     Id = 0,
     DisplayName = "2x Rebirth",
+    Disabled = true,
     Effects = { RebirthMultiplier = 2 },
   },
   -- 99 R$ enquanto só dá +25% Shoot. Futuro: tag, aura, mais Diamonds (subir o efeito, não o preço)

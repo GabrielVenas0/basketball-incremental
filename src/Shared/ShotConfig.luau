@@ -15,6 +15,23 @@ ShotConfig.RARE_BASKETS = {
   { name = "Perfeita", chance = 1 / 20, multiplier = 3 },
 }
 
+export type Outcome = { name: string, multiplier: number, percent: number }
+
+-- Todos os resultados possíveis de um arremesso com essa sorte, do mais comum ao mais raro.
+-- As porcentagens somam 100 (contas em unidades de 0,0001%, para não acumular erro).
+-- Mesma regra do sorteio no servidor: chance de cada cesta = chance base x sorte
+function ShotConfig.GetOdds(luck: number): { Outcome }
+  local outcomes: { Outcome } = {}
+  local rareUnits = 0
+  for _, rare in ShotConfig.RARE_BASKETS do
+    local units = math.floor(rare.chance * luck * 1000000 + 0.5)
+    rareUnits += units
+    table.insert(outcomes, 1, { name = rare.name, multiplier = rare.multiplier, percent = units / 10000 })
+  end
+  table.insert(outcomes, 1, { name = "Normal", multiplier = 1, percent = (1000000 - rareUnits) / 10000 })
+  return outcomes
+end
+
 -- Lendária garantida neste arremesso, uma única vez por jogador
 ShotConfig.WELCOME_GIFT_SHOT = 20
 

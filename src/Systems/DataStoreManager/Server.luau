@@ -121,12 +121,24 @@ function Public.OnBeforeRelease(callback: (Player) -> ())
   table.insert(releaseCallbacks, callback)
 end
 
--- Salva já, sem esperar o salvamento automático (yield). Para depois de compras com Robux
-function Public.Save(player: Player)
+-- Salva e espera até `isSaved` ser verdadeiro para os dados que chegaram ao DataStore (yield).
+-- Profile:Save() não espera a gravação; LastSavedData só muda quando ela dá certo.
+-- Retorna false se não deu para confirmar dentro de `timeout`
+function Public.ConfirmSaved(player: Player, isSaved: (any) -> boolean, timeout: number): boolean
   local profile = Profiles[player]
-  if profile and profile:IsActive() then
+  if not profile then return false end
+  if isSaved(profile.LastSavedData) then return true end
+
+  if profile:IsActive() then
     profile:Save()
   end
+
+  local deadline = os.clock() + timeout
+  while os.clock() < deadline do
+    task.wait(0.2)
+    if isSaved(profile.LastSavedData) then return true end
+  end
+  return false
 end
 
 function Public.GetData(player: Player): PlayerDataConfig.PlayerData?

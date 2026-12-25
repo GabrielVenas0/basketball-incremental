@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RemoteManager = require(ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("RemoteManager"))
 
 local FormatNumber = require(ReplicatedStorage:WaitForChild("FormatNumber"))
+local Odds = require(script.Parent:WaitForChild("Odds"))
 
 local UpgradeEvent = RemoteManager.GetEvent("UpgradeEvent")
 local UpgradeSyncEvent = RemoteManager.GetEvent("UpgradeSyncEvent")
@@ -45,10 +46,16 @@ function Public.Init()
       if cooldownButtons[button] then return end
       cooldownButtons[button] = true
 
-      if button.Name == "Buy" then
-        UpgradeEvent:FireServer(UpgradeName, false)
+      local isBuyMax = button.Name ~= "Buy"
+      local function buy()
+        UpgradeEvent:FireServer(UpgradeName, isBuyMax)
+      end
+
+      -- Sorte muda as chances: mostra os números antes de gastar
+      if UpgradeName == "ShootLuck" then
+        Odds.Show(if isBuyMax then "Buy Max" else "Buy", buy)
       else
-        UpgradeEvent:FireServer(UpgradeName, true)
+        buy()
       end
 
       cooldownButtons[button] = false
@@ -68,13 +75,23 @@ type UpgradeInfo = {
   Cost: number,
   Currency: string,
   IsPercent: boolean?,
-  Maxed: boolean
+  Maxed: boolean,
+  Restricted: boolean? -- item aleatório pago indisponível na região do jogador
 }
 
 local function setText(frame: Instance, labelName: string, text: string)
   local label = frame:FindFirstChild(labelName)
   if label and label:IsA("TextLabel") then
     label.Text = text
+  end
+end
+
+local function setButtons(frame: Instance, enabled: boolean)
+  for _, button: any in ipairs(UpgradeButtons) do
+    if button.Parent == frame then
+      button.Active = enabled
+      button.Visible = enabled
+    end
   end
 end
 
@@ -100,27 +117,24 @@ function Local.renderCard(frame: Instance, Upgrade: UpgradeInfo)
     buffText = buffText .. " > " .. formatBuff(Upgrade.NextBuff, Upgrade.IsPercent)
   end
 
+  if Upgrade.Restricted then
+    setText(frame, "Level", "UNAVAILABLE")
+    setText(frame, "Cost", "Not available for your account")
+    setText(frame, "CurrentBuff", formatBuff(1, Upgrade.IsPercent))
+    setButtons(frame, false)
+    return
+  end
+
   if Upgrade.Maxed then
     setText(frame, "Level", "MAXED")
     setText(frame, "Cost", "MAXED")
     setText(frame, "CurrentBuff", formatBuff(Upgrade.Buff, Upgrade.IsPercent))
-    for _, button in ipairs(UpgradeButtons) do
-      if button.Parent == frame then
-        button.Active = false
-        button.Visible = false
-      end
-    end
-
+    setButtons(frame, false)
     return
   end
 
   -- Depois de um Rebirth o upgrade deixa de estar no máximo: os botões voltam
-  for _, button in ipairs(UpgradeButtons) do
-    if button.Parent == frame then
-      button.Active = true
-      button.Visible = true
-    end
-  end
+  setButtons(frame, true)
 
   setText(frame, "Level", "Level: " .. tostring(Upgrade.Level) .. "/" .. tostring(Upgrade.MaxLevel))
   setText(frame, "Cost", "Cost: " .. FormatNumber(Upgrade.Cost) .. " " .. Upgrade.Currency)

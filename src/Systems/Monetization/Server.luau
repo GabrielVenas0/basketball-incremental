@@ -18,6 +18,9 @@ local PROMPT_COOLDOWN = 1
 local MAX_RECEIPTS = 100 -- últimos PurchaseId guardados no perfil
 local RECEIPT_DATA_TIMEOUT = 10
 local LOOKUP_ATTEMPTS = 3
+local SAVE_CONFIRM_TIMEOUT = 10
+local RETRY_FIRST_DELAY = 15
+local RETRY_MAX_DELAY = 300
 local VALID_REWARDS = { Shoot = true, Rebirths = true }
 
 local passNameById: { [number]: string } = {}
@@ -28,6 +31,9 @@ local paidRandomRestricted: { [Player]: boolean } = {}
 -- true quando a posse dos passes e a política já foram consultadas
 local ready: { [Player]: boolean } = {}
 local nextPromptAt: { [Player]: number } = {}
+-- Compras de passe sendo conferidas, por nome
+local verifying: { [Player]: { [string]: boolean } } = {}
+local stateCallbacks: { (Player) -> () } = {}
 
 local Local = {}
 local Public = {}
@@ -56,9 +62,28 @@ function Public.Owns(player: Player, itemName: string): boolean
   return playerOwned ~= nil and playerOwned[itemName] == true
 end
 
+-- true enquanto a política não respondeu: é o lado seguro para itens aleatórios pagos
+function Public.IsPaidRandomRestricted(player: Player): boolean
+  return paidRandomRestricted[player] ~= false
+end
+
+-- Sorte efetiva do arremesso. Onde itens aleatórios pagos são restritos, vale sempre a sorte base:
+-- o upgrade ShootLuck (comprável com Shoot vindo de Robux) e o passe não têm efeito
+function Public.GetLuck(player: Player, upgradeLuck: number): number
+  if Public.IsPaidRandomRestricted(player) then return 1 end
+  return upgradeLuck * Public.GetMultiplier(player, "LuckMultiplier")
+end
+
+-- Chamado quando a política ou a posse dos passes de um jogador muda
+function Public.OnStateChanged(callback: (Player) -> ())
+  table.insert(stateCallbacks, callback)
+end
+
 -- Produto dos efeitos de todos os passes possuídos (1 se não houver nenhum).
 -- Efeitos aceitos: ver MonetizationConfig
 function Public.GetMultiplier(player: Player, effect: string): number
+  if effect == "LuckMultiplier" and Public.IsPaidRandomRestricted(player) then return 1 end
+
   local playerOwned = owned[player]
   if not playerOwned then return 1 end
 
@@ -122,34 +147,72 @@ local function attempt(callback: () -> any): (boolean, any)
   return false, result
 end
 
--- Sem resposta, assume restrito: é o lado seguro para itens aleatórios pagos
-function Local.fetchPaidRandomRestricted(player: Player): boolean
+-- Sem resposta, assume restrito. O segundo valor diz se a consulta funcionou
+function Local.fetchPaidRandomRestricted(player: Player): (boolean, boolean)
   local ok, info = attempt(function()
     return PolicyService:GetPolicyInfoForPlayerAsync(player)
   end)
   if not ok then
     warn(`Monetization: política de {player.Name} indisponível: {tostring(info)}`)
-    return true
+    return true, false
   end
-  return info.ArePaidRandomItemsRestricted == true
+  return info.ArePaidRandomItemsRestricted == true, true
 end
 
--- Só marca como possuído: nunca remove, para não desfazer uma compra feita durante a consulta
-function Local.loadOwnership(player: Player)
+-- Só marca como possuído: nunca remove, para não desfazer uma compra feita durante a consulta.
+-- Retorna false se alguma consulta falhou
+function Local.loadOwnership(player: Player): boolean
+  local complete = true
   for name, pass in MonetizationConfig.GamePasses do
-    if pass.Id ~= 0 then
+    local current = owned[player]
+    if pass.Id ~= 0 and current and not current[name] then
       local ok, result = attempt(function()
         return MarketplaceService:UserOwnsGamePassAsync(player.UserId, pass.Id)
       end)
 
       local playerOwned = owned[player]
-      if not playerOwned then return end -- o jogador saiu durante a consulta
+      if not playerOwned then return true end -- o jogador saiu durante a consulta
       if ok and result then
         playerOwned[name] = true
       elseif not ok then
+        complete = false
         warn(`Monetization: posse de "{name}" para {player.Name} indisponível: {tostring(result)}`)
       end
     end
+  end
+  return complete
+end
+
+function Local.notifyStateChanged(player: Player)
+  for _, callback in stateCallbacks do
+    task.spawn(callback, player)
+  end
+end
+
+-- Repete as consultas que falharam, com espera crescente, até conseguir ou o jogador sair
+function Local.retryLookups(player: Player, needsPolicy: boolean, needsOwnership: boolean)
+  local delay = RETRY_FIRST_DELAY
+  while needsPolicy or needsOwnership do
+    task.wait(delay)
+    if not owned[player] then return end
+    delay = math.min(delay * 2, RETRY_MAX_DELAY)
+
+    if needsPolicy then
+      local restricted, ok = Local.fetchPaidRandomRestricted(player)
+      if not owned[player] then return end
+      if ok then
+        paidRandomRestricted[player] = restricted
+        needsPolicy = false
+      end
+    end
+    if needsOwnership then
+      needsOwnership = not Local.loadOwnership(player)
+      if not owned[player] then return end
+    end
+
+    Local.sendSnapshot(player)
+    Local.notifyStateChanged(player)
+    task.spawn(Local.grantRewards, player)
   end
 end
 
@@ -157,15 +220,20 @@ function Local.onPlayerAdded(player: Player)
   if owned[player] then return end -- Start e PlayerAdded podem pegar o mesmo jogador
   owned[player] = {}
 
-  local restricted = Local.fetchPaidRandomRestricted(player)
+  local restricted, policyOk = Local.fetchPaidRandomRestricted(player)
   if not owned[player] then return end
   paidRandomRestricted[player] = restricted
 
-  Local.loadOwnership(player)
+  local ownershipOk = Local.loadOwnership(player)
   if not owned[player] then return end
 
   ready[player] = true
   Local.sendSnapshot(player)
+  Local.notifyStateChanged(player)
+
+  if not (policyOk and ownershipOk) then
+    task.spawn(Local.retryLookups, player, not policyOk, not ownershipOk)
+  end
   Local.grantRewards(player)
 end
 
@@ -174,6 +242,7 @@ function Local.onPlayerRemoving(player: Player)
   paidRandomRestricted[player] = nil
   ready[player] = nil
   nextPromptAt[player] = nil
+  verifying[player] = nil
 end
 
 function Local.sendSnapshot(player: Player)
@@ -199,14 +268,14 @@ function Local.onPrompt(player: Player, itemName: any)
 
   local pass = MonetizationConfig.GamePasses[itemName]
   if pass then
-    if pass.Id == 0 or playerOwned[itemName] then return end
+    if pass.Disabled or pass.Id == 0 or playerOwned[itemName] then return end
     if Local.isPaidRandom(pass) and paidRandomRestricted[player] ~= false then return end
     MarketplaceService:PromptGamePassPurchase(player, pass.Id)
     return
   end
 
   local product = MonetizationConfig.DevProducts[itemName]
-  if product and product.Id ~= 0 then
+  if product and not product.Disabled and product.Id ~= 0 then
     MarketplaceService:PromptProductPurchase(player, product.Id)
   end
 end
@@ -215,16 +284,47 @@ function Local.isPaidRandom(pass: MonetizationConfig.GamePassDef): boolean
   return pass.Effects ~= nil and pass.Effects.LuckMultiplier ~= nil
 end
 
+-- O evento não é prova de compra (há relatos de exploiters que o disparam):
+-- só libera o passe depois de o Roblox confirmar a posse
 function Local.onPassPurchaseFinished(player: Player, passId: number, wasPurchased: boolean)
   if not wasPurchased then return end
 
   local name = passNameById[passId]
   local playerOwned = owned[player]
-  if not name or not playerOwned then return end
+  if not name or not playerOwned or playerOwned[name] then return end
+
+  verifying[player] = verifying[player] or {}
+  if verifying[player][name] then return end
+  verifying[player][name] = true
+
+  local confirmed = Local.confirmOwnership(player, passId)
+  if verifying[player] then
+    verifying[player][name] = nil
+  end
+
+  playerOwned = owned[player]
+  if not playerOwned then return end
+  if not confirmed then
+    warn(`Monetization: compra de "{name}" por {player.Name} não confirmada`)
+    return
+  end
 
   playerOwned[name] = true
   Local.sendSnapshot(player)
+  Local.notifyStateChanged(player)
   Local.grantRewards(player)
+end
+
+-- A posse pode demorar alguns instantes para aparecer: tenta algumas vezes
+function Local.confirmOwnership(player: Player, passId: number): boolean
+  for try = 1, LOOKUP_ATTEMPTS do
+    local ok, result = pcall(function()
+      return MarketplaceService:UserOwnsGamePassAsync(player.UserId, passId)
+    end)
+    if ok and result then return true end
+    if try < LOOKUP_ATTEMPTS then task.wait(try * 2) end
+  end
+  return false
 end
 
 -- Espera o perfil carregar. Sem `timeout`, espera até o jogador sair
@@ -263,8 +363,9 @@ function Local.grantRewards(player: Player)
   end
 end
 
--- Developer products. Idempotente: o PurchaseId vai para o perfil antes de confirmar,
--- então um reenvio do Roblox não paga duas vezes
+-- Developer products. Idempotente: o PurchaseId vai para o perfil junto com a recompensa, e a
+-- compra só é confirmada ao Roblox depois que esse perfil foi salvo no DataStore. Sem a confirmação,
+-- o Roblox reenvia o recibo, e o PurchaseId impede pagar duas vezes
 function Local.processReceipt(receipt: { [string]: any }): Enum.ProductPurchaseDecision
   local player = Players:GetPlayerByUserId(receipt.PlayerId)
   if not player then return Enum.ProductPurchaseDecision.NotProcessedYet end
@@ -274,26 +375,32 @@ function Local.processReceipt(receipt: { [string]: any }): Enum.ProductPurchaseD
 
   local receipts = data.Monetization.ProcessedReceipts
   local purchaseId = tostring(receipt.PurchaseId)
-  if table.find(receipts, purchaseId) then
-    return Enum.ProductPurchaseDecision.PurchaseGranted
+
+  if not table.find(receipts, purchaseId) then
+    local name = productNameById[receipt.ProductId]
+    local product = if name then MonetizationConfig.DevProducts[name] else nil
+    if not product then
+      -- Não confirma: o Roblox tenta de novo, e nada se perde enquanto o catálogo não for corrigido
+      warn(`Monetization: ProductId {tostring(receipt.ProductId)} fora do MonetizationConfig`)
+      return Enum.ProductPurchaseDecision.NotProcessedYet
+    end
+
+    -- Registra e paga sem yield no meio
+    table.insert(receipts, purchaseId)
+    if #receipts > MAX_RECEIPTS then
+      table.remove(receipts, 1)
+    end
+    Local.giveRewards(player, product.Rewards)
   end
 
-  local name = productNameById[receipt.ProductId]
-  local product = if name then MonetizationConfig.DevProducts[name] else nil
-  if not product then
-    -- Não confirma: o Roblox tenta de novo, e nada se perde enquanto o catálogo não for corrigido
-    warn(`Monetization: ProductId {tostring(receipt.ProductId)} fora do MonetizationConfig`)
+  local saved = DataStoreManager.ConfirmSaved(player, function(savedData: any)
+    local monetization = savedData.Monetization
+    return monetization ~= nil and table.find(monetization.ProcessedReceipts, purchaseId) ~= nil
+  end, SAVE_CONFIRM_TIMEOUT)
+
+  if not saved then
     return Enum.ProductPurchaseDecision.NotProcessedYet
   end
-
-  -- Registra e paga sem yield no meio
-  table.insert(receipts, purchaseId)
-  if #receipts > MAX_RECEIPTS then
-    table.remove(receipts, 1)
-  end
-  Local.giveRewards(player, product.Rewards)
-
-  DataStoreManager.Save(player)
   return Enum.ProductPurchaseDecision.PurchaseGranted
 end
 
