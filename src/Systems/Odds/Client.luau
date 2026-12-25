@@ -81,7 +81,7 @@ function Local.build()
     player:WaitForChild("PlayerGui"))
 
   local openButton = newButton(gui, "Luck Odds", COLOR_PANEL, {
-    Position = UDim2.new(0, 12, 0.5, 0),
+    Position = UDim2.new(0, 12, 0.68, 0),
     Size = UDim2.fromOffset(120, 36),
   })
   openButton.Activated:Connect(function()
