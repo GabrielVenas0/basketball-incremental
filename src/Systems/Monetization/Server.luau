@@ -7,7 +7,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Currency = require(ServerScriptService.Services.Currency)
 local DataStoreManager = require(ServerScriptService.Services.DataStoreManager)
+local Drinks = require(ServerScriptService.Services.Drinks)
 local MonetizationConfig = require(ReplicatedStorage:WaitForChild("Configs"):WaitForChild("MonetizationConfig"))
+local DrinksConfig = require(ReplicatedStorage:WaitForChild("DrinksConfig"))
 local RemoteManager = require(ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("RemoteManager"))
 
 -- Bidirecional, como o UpgradeSyncEvent: o cliente pede o estado, o servidor responde (e reenvia a cada mudança)
@@ -41,6 +43,7 @@ local Local = {}
 local Public = {}
 
 function Public.Init()
+  Drinks.IsLuckRestricted = Public.IsPaidRandomRestricted
   Local.indexCatalog()
 
   Players.PlayerAdded:Connect(Local.onPlayerAdded)
@@ -73,7 +76,7 @@ end
 -- o upgrade ShootLuck (comprável com Shoot vindo de Robux) e o passe não têm efeito
 function Public.GetLuck(player: Player, upgradeLuck: number): number
   if Public.IsPaidRandomRestricted(player) then return 1 end
-  return upgradeLuck * Public.GetMultiplier(player, "LuckMultiplier")
+  return upgradeLuck * Public.GetMultiplier(player, "LuckMultiplier") * Drinks.GetMultiplier(player, "Luck")
 end
 
 -- Chamado quando a política ou a posse dos passes de um jogador muda
@@ -132,7 +135,7 @@ end
 function Local.validateRewards(name: string, rewards: { [string]: number }?)
   if not rewards then return end
   for currency, amount in rewards do
-    if not VALID_REWARDS[currency] or amount <= 0 then
+    if not (VALID_REWARDS[currency] or DrinksConfig.Drinks[currency]) or amount <= 0 then
       error(`Monetization: recompensa inválida em "{name}": {currency} = {amount}`)
     end
   end
@@ -284,10 +287,11 @@ function Local.onPrompt(player: Player, itemName: any)
   local playerOwned = owned[player]
   if not playerOwned or not ready[player] then return end
 
+  if MonetizationConfig.GetLuckBoost(itemName) and Public.IsPaidRandomRestricted(player) then return end
+
   local pass = MonetizationConfig.GamePasses[itemName]
   if pass then
     if pass.Disabled or pass.Id == 0 or playerOwned[itemName] then return end
-    if Local.isPaidRandom(pass) and paidRandomRestricted[player] ~= false then return end
     MarketplaceService:PromptGamePassPurchase(player, pass.Id)
     return
   end
@@ -296,10 +300,6 @@ function Local.onPrompt(player: Player, itemName: any)
   if product and not product.Disabled and product.Id ~= 0 then
     MarketplaceService:PromptProductPurchase(player, product.Id)
   end
-end
-
-function Local.isPaidRandom(pass: MonetizationConfig.GamePassDef): boolean
-  return pass.Effects ~= nil and pass.Effects.LuckMultiplier ~= nil
 end
 
 -- O evento não é prova de compra (há relatos de exploiters que o disparam):
@@ -357,8 +357,12 @@ function Local.waitForData(player: Player, timeout: number?)
 end
 
 function Local.giveRewards(player: Player, rewards: MonetizationConfig.Rewards)
-  for currency, amount in rewards do
-    Currency.Add(player, currency, amount)
+  for reward, amount in rewards do
+    if DrinksConfig.Drinks[reward] then
+      Drinks.Give(player, reward, amount)
+    else
+      Currency.Add(player, reward, amount)
+    end
   end
 end
 

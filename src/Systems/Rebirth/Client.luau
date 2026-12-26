@@ -51,7 +51,8 @@ function Local.getGain(): number
   if not shoot then return 0 end
 
   local multiplier = (player:GetAttribute("RebirthMultiplier") or 1) :: number
-  return RebirthConfig.GetGain(shoot.Value, multiplier)
+  local drink = (player:GetAttribute("DrinkRebirth") or 1) :: number
+  return RebirthConfig.GetGain(shoot.Value, multiplier * drink)
 end
 
 function Local.refresh()
@@ -75,6 +76,7 @@ function Public.Init()
 
   player:GetAttributeChangedSignal("Rebirths"):Connect(Local.refresh)
   player:GetAttributeChangedSignal("RebirthMultiplier"):Connect(Local.refresh)
+  player:GetAttributeChangedSignal("DrinkRebirth"):Connect(Local.refresh)
 
   task.delay(MISSING_BOARD_DELAY, function()
     if not rebirthButton then warn(`{BOARD_NAME}: falta um TextButton chamado {BUTTON_NAME}`) end

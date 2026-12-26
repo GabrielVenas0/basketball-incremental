@@ -7,6 +7,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local RewardsConfig = require(ReplicatedStorage:WaitForChild("Configs"):WaitForChild("RewardsConfig"))
+local DrinksConfig = require(ReplicatedStorage:WaitForChild("DrinksConfig"))
 local FormatNumber = require(ReplicatedStorage:WaitForChild("FormatNumber"))
 local RemoteManager = require(ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("RemoteManager"))
 
@@ -61,8 +62,15 @@ end
 
 function Local.bindModal(fitModal: any, modal: any, rewards: { RewardsConfig.Reward }, action: string)
   fitModal(modal)
-  for index in rewards do
-    modal.Cards["Reward" .. index].Button.Activated:Connect(function()
+  for index, reward in rewards do
+    local card = modal.Cards["Reward" .. index]
+    local drink = if reward.Drink then DrinksConfig.Drinks[reward.Drink] else nil
+    if drink then
+      card.Icon.Image = drink.Icon
+      card.BackgroundColor3 = drink.Color
+      card.UIStroke.Color = drink.Color:Lerp(Color3.new(1, 1, 1), 0.5)
+    end
+    card.Button.Activated:Connect(function()
       if Local.isReady(action, index) then RewardsEvent:FireServer(action, index) end
     end)
   end
@@ -98,8 +106,9 @@ local function formatClock(seconds: number): string
 end
 
 local function renderCard(card: any, reward: RewardsConfig.Reward, amount: number, claimed: boolean, ready: boolean, waitText: string)
+  local drink = if reward.Drink then DrinksConfig.Drinks[reward.Drink] else nil
   local unit = if reward.Currency == "Shoot" then "Shoot" elseif amount == 1 then "Rebirth" else "Rebirths"
-  card.Amount.Text = `+{FormatNumber(amount)} {unit}`
+  card.Amount.Text = if drink then `{amount}x {drink.DisplayName}` else `+{FormatNumber(amount)} {unit}`
   card.Dim.Visible = claimed
   card.Button.Text = if claimed then "CLAIMED!" elseif ready then "CLAIM!" else waitText
   card.Button.BackgroundColor3 = if claimed then COLOR_CLAIMED elseif ready then COLOR_CLAIM else COLOR_WAIT

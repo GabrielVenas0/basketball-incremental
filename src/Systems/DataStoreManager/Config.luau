@@ -76,6 +76,12 @@ Public.DEFAULT_PLAYER_DATA = {
     }
   },
 
+  -- Energy Drinks, por nome (ver DrinksConfig)
+  Drinks = {
+    Owned = {} :: { [string]: number },
+    Active = {} :: { [string]: number } -- segundos restantes
+  },
+
   ShotCount = 0,
   WelcomeGiftGiven = false,
 

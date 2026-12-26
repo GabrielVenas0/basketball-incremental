@@ -1,6 +1,6 @@
 --!strict
 -- Painel de chances das cestas (exigência do Roblox para itens aleatórios pagos).
--- Aparece antes de comprar o passe de sorte. Para o upgrade ShootLuck, as chances ficam no menu
+-- Aparece antes de comprar com Robux um item que aumenta a sorte (passe, drink ou bundle). Para o upgrade ShootLuck, as chances ficam no menu
 -- Profile (feito no Studio), que precisa estar acessível antes da compra.
 -- Os números vêm de ShotConfig.GetOdds, a mesma regra do sorteio no servidor
 local Players = game:GetService("Players")
@@ -8,7 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ShotConfig = require(ReplicatedStorage:WaitForChild("ShotConfig"))
 local Configs = ReplicatedStorage:WaitForChild("Configs")
-local UpgradeConfig = require(Configs:WaitForChild("UpgradeConfig"))
+local DrinksConfig = require(ReplicatedStorage:WaitForChild("DrinksConfig"))
 local MonetizationConfig = require(Configs:WaitForChild("MonetizationConfig"))
 
 local player = Players.LocalPlayer
@@ -27,6 +27,7 @@ local grid: Frame
 local note: TextLabel
 local buyButton: TextButton
 local onConfirm: (() -> ())? = nil
+local boost: MonetizationConfig.LuckBoost? = nil
 
 local function create(className: string, props: { [string]: any }, parent: Instance): any
   local instance = Instance.new(className)
@@ -134,29 +135,14 @@ function Local.render()
   if not panel or not panel.Visible then return end
 
   local restricted = player:GetAttribute("PaidRandomRestricted") ~= false
-  local level = (player:GetAttribute("LuckLevel") or 0) :: number
-  local passMultiplier = (player:GetAttribute("LuckPassMultiplier") or 1) :: number
   local luck = (player:GetAttribute("Luck") or 1) :: number
   local rareValue = (player:GetAttribute("RareValue") or 1) :: number
-  local upgrade = UpgradeConfig.ShootLuck
 
-  local function luckAt(atLevel: number, pass: number): number
-    return (upgrade.BaseValue + upgrade.Increment * atLevel) * pass
-  end
-
-  -- Colunas: a chance atual e o efeito de cada compra de sorte disponível
+  -- Colunas: a chance atual e a chance com o item. Um drink substitui o que estiver ativo
   local columns = { { title = "Now", luck = luck } }
-  local passLuck = (MonetizationConfig.GamePasses.LuckyShots.Effects :: any).LuckMultiplier
-  if not restricted then
-    if level < upgrade.MaxLevel then
-      table.insert(columns, { title = "Luck Lv " .. (level + 1), luck = luckAt(level + 1, passMultiplier) })
-      if level + 1 < upgrade.MaxLevel then
-        table.insert(columns, { title = "Luck Lv " .. upgrade.MaxLevel, luck = luckAt(upgrade.MaxLevel, passMultiplier) })
-      end
-    end
-    if passMultiplier == 1 then
-      table.insert(columns, { title = "With Lucky Shots", luck = luckAt(level, passLuck) })
-    end
+  if boost and not restricted then
+    local base = if boost.IsDrink then luck / ((player:GetAttribute("DrinkLuck") or 1) :: number) else luck
+    table.insert(columns, { title = "With " .. boost.Name, luck = base * boost.Multiplier })
   end
 
   grid:ClearAllChildren()
@@ -186,17 +172,20 @@ function Local.render()
   end
 
   local gift = `One time per player: shot #{ShotConfig.WELCOME_GIFT_SHOT} is a guaranteed Legendary (unless it rolls Mythic).`
-  note.Text = if restricted
-    then "Luck boosts are not available for your account. " .. gift
-    else `Each Luck level adds +{upgrade.Increment}x to the base rare odds. Lucky Shots multiplies them by {passLuck}. {gift}`
+  if restricted or not boost then
+    note.Text = "Luck boosts are not available for your account. " .. gift
+  else
+    local duration = if boost.IsDrink then ` for {DrinksConfig.DURATION // 60} minutes per drink` else ""
+    note.Text = `{boost.Name} multiplies your rare basket odds by {boost.Multiplier}{duration}. {gift}`
+  end
   buyButton.Visible = onConfirm ~= nil and not restricted
 end
 
--- Abre o painel. Com `confirm`, mostra o botão de compra que continua a ação
-function Public.Show(confirmText: string?, confirm: (() -> ())?)
+-- Mostra as chances com e sem o item; o botão de compra chama `confirm`
+function Public.Show(newBoost: MonetizationConfig.LuckBoost, confirm: () -> ())
   Local.build()
+  boost = newBoost
   onConfirm = confirm
-  buyButton.Text = confirmText or "Buy"
   assert(panel).Visible = true
   Local.render()
 end
@@ -204,7 +193,7 @@ end
 function Public.Init()
   Local.build()
   -- As chances mudam com upgrades, passes e Rebirth: atualiza com o painel aberto
-  for _, attribute in { "PaidRandomRestricted", "LuckLevel", "LuckPassMultiplier", "Luck", "RareValue" } do
+  for _, attribute in { "PaidRandomRestricted", "Luck", "DrinkLuck", "RareValue" } do
     player:GetAttributeChangedSignal(attribute):Connect(Local.render)
   end
 end
