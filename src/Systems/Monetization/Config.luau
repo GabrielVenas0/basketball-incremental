@@ -4,7 +4,10 @@
 -- Entradas com Id = 0 ainda não foram criadas no Creator Hub e são ignoradas pelo servidor.
 -- O nome da entrada (a chave) é o identificador usado no código e na UI: não o troque depois de publicar.
 
--- Chaves aceitas: "Shoot" e "Rebirths"
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local DrinksConfig = require(ReplicatedStorage:WaitForChild("DrinksConfig"))
+
+-- Chaves aceitas: "Shoot", "Rebirths" e os nomes do DrinksConfig (ex.: ShootDrink1)
 export type Rewards = { [string]: number }
 
 -- Chaves aceitas (o servidor aplica no arremesso):
@@ -93,6 +96,13 @@ local GamePasses: { [string]: GamePassDef } = {
     DisplayName = "Starter Pack",
     Rewards = { Shoot = 25000 },
   },
+  -- Preço proposto: 19999 R$. Item aleatório pago, por causa do drink de sorte: coloque as chances na descrição
+  DrinksBundle = {
+    Id = 0,
+    Price = 19999,
+    DisplayName = "Drinks Bundle",
+    Rewards = { ShootDrink2 = 999, LuckDrink2 = 999, RebirthDrink2 = 999 },
+  },
 }
 
 -- Compras repetíveis. Quantidades provisórias: refazer com a simulação de economia.
@@ -115,9 +125,36 @@ local DevProducts: { [string]: DevProductDef } = {
   RebirthPack3 = { Id = 0, DisplayName = "150 Rebirths", Rewards = { Rebirths = 150 } },
   -- 999 R$
   RebirthPack4 = { Id = 0, DisplayName = "1K Rebirths", Rewards = { Rebirths = 1000 } },
+
+  -- Energy Drinks, 3 latas por compra. Preços propostos: 25, 59, 39, 79, 59 e 129 R$.
+  -- Os de sorte são item aleatório pago: o jogo mostra o painel de chances antes da compra
+  ShootDrink1Pack = { Id = 0, DisplayName = "3x Shoot Energy I", Rewards = { ShootDrink1 = 3 } },
+  ShootDrink2Pack = { Id = 0, DisplayName = "3x Shoot Energy II", Rewards = { ShootDrink2 = 3 } },
+  LuckDrink1Pack = { Id = 0, DisplayName = "3x Luck Energy I", Rewards = { LuckDrink1 = 3 } },
+  LuckDrink2Pack = { Id = 0, DisplayName = "3x Luck Energy II", Rewards = { LuckDrink2 = 3 } },
+  RebirthDrink1Pack = { Id = 0, DisplayName = "3x Rebirth Energy I", Rewards = { RebirthDrink1 = 3 } },
+  RebirthDrink2Pack = { Id = 0, DisplayName = "3x Rebirth Energy II", Rewards = { RebirthDrink2 = 3 } },
 }
 
 Public.GamePasses = GamePasses
 Public.DevProducts = DevProducts
+
+export type LuckBoost = { Name: string, Multiplier: number, IsDrink: boolean }
+
+-- Aumento de sorte que o item dá, ou nil. Itens com sorte contam como item aleatório pago
+function Public.GetLuckBoost(itemName: string): LuckBoost?
+  local item: any = GamePasses[itemName] or DevProducts[itemName]
+  if not item then return nil end
+  if item.Effects and item.Effects.LuckMultiplier then
+    return { Name = item.DisplayName, Multiplier = item.Effects.LuckMultiplier, IsDrink = false }
+  end
+  for reward in item.Rewards or {} do
+    local drink = DrinksConfig.Drinks[reward]
+    if drink and drink.Buff == "Luck" then
+      return { Name = drink.DisplayName, Multiplier = drink.Multiplier, IsDrink = true }
+    end
+  end
+  return nil
+end
 
 return Public

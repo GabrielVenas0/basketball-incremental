@@ -56,19 +56,15 @@ end
 -- O servidor valida tudo (posse, restrição de região) antes de abrir a compra
 function Public.Prompt(itemName: string)
   -- Item que muda chances: o painel aparece antes da compra
-  if Local.isPaidRandom(itemName) then
+  local boost = MonetizationConfig.GetLuckBoost(itemName)
+  if boost then
     if paidRandomRestricted then return end
-    Odds.Show("Buy", function()
+    Odds.Show(boost, function()
       PromptEvent:FireServer(itemName)
     end)
     return
   end
   PromptEvent:FireServer(itemName)
-end
-
-function Local.isPaidRandom(itemName: string): boolean
-  local pass = MonetizationConfig.GamePasses[itemName]
-  return pass ~= nil and pass.Effects ~= nil and pass.Effects.LuckMultiplier ~= nil
 end
 
 function Local.onSnapshot(snapshot: Snapshot)
@@ -87,8 +83,8 @@ function Local.refreshButton(button: Instance)
     button:SetAttribute("Owned", owned[itemName] == true)
 
     local item: any = MonetizationConfig.GamePasses[itemName] or MonetizationConfig.DevProducts[itemName]
-    local disabled = item ~= nil and item.Disabled == true
-    button:SetAttribute("Unavailable", disabled or (paidRandomRestricted and Local.isPaidRandom(itemName)))
+    local disabled = item ~= nil and (item.Disabled == true or item.Id == 0)
+    button:SetAttribute("Unavailable", disabled or (paidRandomRestricted and MonetizationConfig.GetLuckBoost(itemName) ~= nil))
   end
 end
 

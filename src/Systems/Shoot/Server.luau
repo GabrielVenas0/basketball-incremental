@@ -9,6 +9,7 @@ local DataStoreManager = require(ServerScriptService.Services.DataStoreManager)
 local RemoteManager = require(ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("RemoteManager"))
 local Currency = require(ServerScriptService.Services.Currency)
 local Monetization = require(ServerScriptService.Services.Monetization)
+local Drinks = require(ServerScriptService.Services.Drinks)
 local ShotConfig = require(ReplicatedStorage:WaitForChild("ShotConfig"))
 
 local ShootEvent = RemoteManager.GetEvent("ShootEvent")
@@ -81,7 +82,8 @@ function Local.Shoot(player: Player)
   local multiplier = if rare then rare.multiplier * Local.getUpgradeValue(data, "RareValue") else 1
   -- Shoot é sempre inteiro (a folga cobre o erro de ponto flutuante)
   local amount = math.floor(Local.getUpgradeValue(data, "ShootValue") * balls * multiplier
-    * Local.getUpgradeValue(data, "ShootMultiplier") * Monetization.GetMultiplier(player, "ShootMultiplier") + 1e-6)
+    * Local.getUpgradeValue(data, "ShootMultiplier") * Monetization.GetMultiplier(player, "ShootMultiplier")
+    * Drinks.GetMultiplier(player, "Shoot") + 1e-6)
 
   -- O servidor paga sozinho quando a bola chegaria na cesta
   local _, flightTime = ShotConfig.GetFlightTimes(playerPos.Y, basket.Position.Y)

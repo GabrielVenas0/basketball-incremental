@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Services = ServerScriptService.Services
 local Currency = require(Services.Currency)
 local DataStoreManager = require(Services.DataStoreManager)
+local Drinks = require(Services.Drinks)
 local Shoot = require(Services.Shoot)
 local Upgrade = require(Services.Upgrade)
 local RebirthConfig = require(ReplicatedStorage:WaitForChild("RebirthConfig"))
@@ -116,7 +117,7 @@ function Local.claimPlaytime(player: Player, data: any, index: any)
 
   -- Marca e paga sem yield no meio
   claimed[key] = true
-  Currency.Add(player, reward.Currency, Local.getAmount(data, reward))
+  Local.pay(player, data, reward)
 end
 
 function Local.claimDaily(player: Player, data: any, today: number)
@@ -127,7 +128,7 @@ function Local.claimDaily(player: Player, data: any, today: number)
   daily.Streak = day
   daily.LastDay = today
   local reward = RewardsConfig.Daily[day]
-  Currency.Add(player, reward.Currency, Local.getAmount(data, reward))
+  Local.pay(player, data, reward)
 end
 
 -- O maior ganho já alcançado: o valor não cai logo depois de um Rebirth
@@ -135,12 +136,23 @@ function Local.updateBestIncome(player: Player, data: any)
   data.Rewards.BestIncome = math.max(data.Rewards.BestIncome, Shoot.GetIncome(player, data))
 end
 
+function Local.pay(player: Player, data: any, reward: RewardsConfig.Reward)
+  local amount = Local.getAmount(data, reward)
+  if reward.Drink then
+    Drinks.Give(player, reward.Drink, amount)
+  elseif reward.Currency then
+    Currency.Add(player, reward.Currency, amount)
+  end
+end
+
 function Local.getAmount(data: any, reward: RewardsConfig.Reward): number
-  local shoot = math.floor(data.Rewards.BestIncome * reward.IncomeSeconds)
+  if reward.Drink then return reward.Count or 1 end
+
+  local shoot = math.floor(data.Rewards.BestIncome * (reward.IncomeSeconds or 0))
   if reward.Currency == "Rebirths" then
     shoot = RebirthConfig.GetGain(shoot, Upgrade.GetValue(data, "RebirthMultiplier"))
   end
-  return math.max(shoot, reward.Min)
+  return math.max(shoot, reward.Min or 0)
 end
 
 function Local.getState(player: Player, data: any, today: number): RewardsConfig.State

@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Currency = require(script.Parent.Currency)
 local Monetization = require(script.Parent.Monetization)
+local Drinks = require(script.Parent.Drinks)
 local DataStoreManager = require(ServerScriptService.Services.DataStoreManager)
 local UpgradeConfig = require(ReplicatedStorage:WaitForChild("Configs"):WaitForChild("UpgradeConfig"))
 local RemoteManager = require(ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("RemoteManager"))
@@ -41,6 +42,13 @@ function Public.Init()
     local data = DataStoreManager.GetData(player)
     if data then Public.SyncAll(player, data :: any) end
   end)
+  Drinks.OnChanged(Local.onDrinksChanged)
+end
+
+-- O drink de sorte muda as chances mostradas no Profile
+function Local.onDrinksChanged(player: Player)
+  local data = DataStoreManager.GetData(player)
+  if data then Local.publishLuck(player, Local.getState(data :: any, "ShootLuck").Level) end
 end
 
 function Local.onBuyRequest(player: Player, UpgradeName: any, isBuyMax: any)

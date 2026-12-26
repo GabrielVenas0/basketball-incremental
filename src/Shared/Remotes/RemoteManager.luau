@@ -27,6 +27,9 @@ local REMOTE_EVENTS = {
 	-- Playtime e Daily Rewards
 	"RewardsEvent",
 
+	-- Energy Drinks
+	"DrinksEvent",
+
 	-- Settings
 	"SettingsEvent"
 }

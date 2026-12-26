@@ -35,6 +35,9 @@
         "DataStoreManager": {
           "$path": "src/Systems/DataStoreManager/Server.luau"
         },
+        "Drinks": {
+          "$path": "src/Systems/Drinks/Server.luau"
+        },
         "Leaderboard": {
           "$path": "src/Systems/Leaderboard/Server.luau"
         },
@@ -65,6 +68,9 @@
           "$className": "Folder",
           "Currency": {
             "$path": "src/Systems/Currency/Client.luau"
+          },
+          "Drinks": {
+            "$path": "src/Systems/Drinks/Client.luau"
           },
           "Effects": {
             "$path": "src/Systems/Effects/Client.luau"
