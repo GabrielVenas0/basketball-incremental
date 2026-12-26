@@ -17,8 +17,9 @@ local basket = Workspace:WaitForChild("Basket") :: BasePart
 -- `size` é o tamanho do número; `particles`, `ring` e `shake` definem a força do impacto no aro
 local NORMAL_STYLE = { color = Color3.new(1, 1, 1), size = 30, particles = 8, ring = 0, shake = 0 }
 local STYLES = {
-  Perfeita = { label = "PERFECT!", color = Color3.fromRGB(90, 220, 255), pitch = 1,
-    size = 46, particles = 35, ring = 180, shake = 0.15 },
+  -- Sai em cerca de 1 a cada 3 arremessos com a sorte no máximo: entra no total, sem anel nem tremida
+  Perfeita = { label = "PERFECT!", color = Color3.fromRGB(90, 220, 255), pitch = 1, inTotal = true,
+    size = 30, particles = 16, ring = 0, shake = 0 },
   Epica = { label = "EPIC!", color = Color3.fromRGB(190, 110, 255), pitch = 1.2,
     size = 58, particles = 60, ring = 260, shake = 0.3 },
   Lendaria = { label = "LEGENDARY!", color = Color3.fromRGB(255, 190, 40), pitch = 1.4, zoom = true,
@@ -51,10 +52,10 @@ function Public.Play(rarity: string?, amount: number, isGift: boolean, flightTim
   if not style then return end
 
   task.delay(flightTime, function()
-    if rarity then
+    if rarity and not style.inTotal then
       Local.popup(style, FormatNumber(amount), isGift)
     else
-      Local.addToTotal(amount)
+      Local.addToTotal(amount, style)
     end
     Local.burst(style.color, style.particles)
     if style.ring > 0 then Local.ring(style.color, style.ring) end
@@ -137,8 +138,8 @@ local totalBillboard: BillboardGui? = nil
 local totalLabel: TextLabel
 local totalScale: UIScale
 
--- Cestas normais somam num único número, em vez de um texto por arremesso
-function Local.addToTotal(amount: number)
+-- Cestas normais e perfeitas somam num único número, em vez de um texto por arremesso
+function Local.addToTotal(amount: number, style: any)
   local size = NORMAL_STYLE.size * Local.screenScale()
   if not totalBillboard then
     total = 0
@@ -163,7 +164,9 @@ function Local.addToTotal(amount: number)
   end
 
   total += amount
-  totalLabel.Text = `+{FormatNumber(total)} Shoot`
+  local prefix = if style.label then style.label .. " " else ""
+  totalLabel.Text = `{prefix}+{FormatNumber(total)} Shoot`
+  totalLabel.TextColor3 = style.color
   totalScale.Scale = 1.25
   TweenService:Create(totalScale, TweenInfo.new(0.2, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 

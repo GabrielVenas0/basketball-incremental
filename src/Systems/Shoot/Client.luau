@@ -74,7 +74,7 @@ function Local.Shoot(playerPos: Vector3, balls: number, serverCooldown: number, 
   local visible = math.min(balls, BallPath.MAX_VISIBLE_PER_SHOT)
   for i = 1, visible do
     local path = BallPath.Plan(i, visible)
-    task.delay(path.delay, Local.launchBall, playerPos, side, path, flightTime, rarity ~= nil)
+    task.delay(path.delay, Local.launchBall, playerPos, side, path, flightTime, rarity ~= nil and rarity ~= "Perfeita")
   end
 end
 
