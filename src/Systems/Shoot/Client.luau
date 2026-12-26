@@ -8,7 +8,6 @@ local Debris = game:GetService("Debris")
 local RemoteManager = require(ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("RemoteManager"))
 local ShotConfig = require(ReplicatedStorage:WaitForChild("ShotConfig"))
 local BallPath = require(ReplicatedStorage:WaitForChild("BallPath"))
-local FormatNumber = require(ReplicatedStorage:WaitForChild("FormatNumber"))
 local Effects = require(script.Parent:WaitForChild("Effects"))
 
 local ShootEvent = RemoteManager.GetEvent("ShootEvent")
@@ -66,23 +65,50 @@ function Local.Shoot(playerPos: Vector3, balls: number, serverCooldown: number, 
   cooldown = serverCooldown
 
   local _, flightTime = ShotConfig.GetFlightTimes(playerPos.Y, basketPos.Y)
-  Effects.Play(rarity, FormatNumber(amount), isGift, flightTime)
+  Effects.Play(rarity, amount, isGift, flightTime)
 
   local toBasket = Vector3.new(basketPos.X - playerPos.X, 0, basketPos.Z - playerPos.Z)
   local forward = if toBasket.Magnitude > 0 then toBasket.Unit else Vector3.zAxis
   local side = forward:Cross(Vector3.yAxis)
 
-  for i = 1, balls do
-    local path = BallPath.Plan(i, balls)
-    task.delay(path.delay, Local.launchBall, playerPos, side, path, flightTime)
+  local visible = math.min(balls, BallPath.MAX_VISIBLE_PER_SHOT)
+  for i = 1, visible do
+    local path = BallPath.Plan(i, visible)
+    task.delay(path.delay, Local.launchBall, playerPos, side, path, flightTime, rarity ~= nil)
   end
 end
 
 local SPIN = 9 -- radianos por segundo, para trás
 local DROP_TIME = 0.2 -- queda pela rede depois de passar no aro
+local TRAIL_COLOR = Color3.fromRGB(255, 140, 40)
 
-function Local.launchBall(startPos: Vector3, side: Vector3, path: BallPath.Ball, flightTime: number)
+local ballsInAir = 0
+
+-- O rastro só aparece nas cestas raras: curto e fino
+function Local.styleTrail(b: BasePart, rare: boolean)
+  for _, trail in b:GetDescendants() do
+    if not trail:IsA("Trail") then continue end
+    if not rare then
+      trail:Destroy()
+      continue
+    end
+    trail.Lifetime = 0.18
+    trail.Color = ColorSequence.new(TRAIL_COLOR)
+    trail.Transparency = NumberSequence.new(0.35, 1)
+    trail.WidthScale = NumberSequence.new(0.6, 0)
+    trail.LightEmission = 0.6
+  end
+end
+
+function Local.launchBall(startPos: Vector3, side: Vector3, path: BallPath.Ball, flightTime: number, rare: boolean)
+  if ballsInAir >= BallPath.MAX_VISIBLE then return end
+  ballsInAir += 1
+
   local b = ball:Clone()
+  Local.styleTrail(b, rare)
+  b.Destroying:Once(function()
+    ballsInAir -= 1
+  end)
   b.Anchored = true
   b.CanCollide = false
   b.CanQuery = false

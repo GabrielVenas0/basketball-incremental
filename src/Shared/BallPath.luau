@@ -8,6 +8,10 @@ local BallPath = {}
 
 local MAX_STAGGER = 0.09 -- segundos entre duas bolas
 local MAX_SPREAD_TIME = 0.45 -- da primeira à última bola, para não invadir o próximo arremesso
+-- Limites só do desenho (o pagamento conta todas as bolas), para a tela não ficar poluída
+BallPath.MAX_VISIBLE_PER_SHOT = 6
+BallPath.MAX_VISIBLE = 18
+
 local GOLDEN = 0.618034 -- espalha os valores sem repetir o padrão entre bolas vizinhas
 
 export type Ball = {
@@ -30,7 +34,7 @@ function BallPath.Plan(index: number, count: number): Ball
     delay = (index - 1) * stagger,
     startSide = side * (0.3 + 0.6 * spread),
     bulge = side * (0.5 + 2.5 * spread),
-    extraArc = -3 + 8 * ((index * GOLDEN * GOLDEN) % 1),
+    extraArc = -1 + 3 * ((index * GOLDEN * GOLDEN) % 1),
   }
 end
 
