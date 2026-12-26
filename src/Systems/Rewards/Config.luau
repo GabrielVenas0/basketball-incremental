@@ -8,7 +8,7 @@ export type Reward = {
   Currency: "Shoot" | "Rebirths",
   IncomeSeconds: number,
   Min: number,
-  Minutes: number?, -- só no Playtime: minutos jogados no dia para liberar
+  Minutes: number?, -- só no Playtime: minutos na sessão para liberar
 }
 
 export type State = {
@@ -20,8 +20,10 @@ export type State = {
 
 local Public = {}
 
-Public.DAY = 86400 -- o dia vira à meia-noite UTC, para as duas recompensas
+Public.DAY = 86400 -- o dia vira às 00:00 UTC, para as duas recompensas
 
+-- Conta só o tempo da sessão atual: sair do servidor zera o cronômetro. O que já foi resgatado
+-- continua resgatado até as 00:00 UTC, quando prêmios e cronômetro recomeçam
 Public.Playtime = {
   { Minutes = 2, Currency = "Shoot", IncomeSeconds = 60, Min = 500 },
   { Minutes = 5, Currency = "Rebirths", IncomeSeconds = 60, Min = 3 },
@@ -32,7 +34,7 @@ Public.Playtime = {
   { Minutes = 60, Currency = "Rebirths", IncomeSeconds = 600, Min = 50 },
 } :: { Reward }
 
--- Um por dia, em sequência. Perder um dia volta ao Day 1; depois do último, recomeça
+-- Um por dia, em ordem. Ficar dias fora não perde o progresso; depois do último, recomeça
 Public.Daily = {
   { Currency = "Shoot", IncomeSeconds = 180, Min = 1000 },
   { Currency = "Rebirths", IncomeSeconds = 180, Min = 5 },

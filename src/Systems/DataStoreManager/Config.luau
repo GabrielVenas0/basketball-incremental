@@ -67,12 +67,11 @@ Public.DEFAULT_PLAYER_DATA = {
   Rewards = {
     BestIncome = 0, -- maior Shoot por segundo já alcançado
     Playtime = {
-      Day = 0,
-      StartedAt = 0, -- Lifetime.PlayTime no começo do dia
+      Day = 0, -- dia a que Claimed se refere
       Claimed = {} :: { [string]: boolean }
     },
     Daily = {
-      Streak = 0, -- último dia da sequência resgatado
+      Streak = 0, -- último dia resgatado (1 a 7)
       LastDay = 0
     }
   },

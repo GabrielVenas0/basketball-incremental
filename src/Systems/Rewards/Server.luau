@@ -6,7 +6,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Services = ServerScriptService.Services
 local Currency = require(Services.Currency)
 local DataStoreManager = require(Services.DataStoreManager)
-local Leaderboard = require(Services.Leaderboard)
 local Shoot = require(Services.Shoot)
 local Upgrade = require(Services.Upgrade)
 local RebirthConfig = require(ReplicatedStorage:WaitForChild("RebirthConfig"))
@@ -19,6 +18,7 @@ local RewardsEvent = RemoteManager.GetEvent("RewardsEvent")
 local REQUEST_COOLDOWN = 0.2
 local INCOME_INTERVAL = 10
 
+local joinedAt: { [Player]: number } = {}
 local nextRequestAt: { [Player]: number } = {}
 local waitingData: { [Player]: boolean } = {}
 
@@ -27,12 +27,17 @@ local Public = {}
 
 function Public.Init()
   RewardsEvent.OnServerEvent:Connect(Local.onRequest)
+  Players.PlayerAdded:Connect(Local.onPlayerAdded)
   Players.PlayerRemoving:Connect(function(player)
+    joinedAt[player] = nil
     nextRequestAt[player] = nil
   end)
 end
 
 function Public.Start()
+  for _, player in Players:GetPlayers() do
+    Local.onPlayerAdded(player)
+  end
   while true do
     for _, player in Players:GetPlayers() do
       local data = DataStoreManager.GetData(player)
@@ -40,6 +45,10 @@ function Public.Start()
     end
     task.wait(INCOME_INTERVAL)
   end
+end
+
+function Local.onPlayerAdded(player: Player)
+  joinedAt[player] = joinedAt[player] or os.clock()
 end
 
 -- O cliente só diz o que quer resgatar; tempo, dia e valor são sempre calculados aqui
@@ -62,7 +71,6 @@ function Local.onRequest(player: Player, action: any, index: any)
     action = "Sync"
   end
 
-  Leaderboard.CountPlayTime(player)
   Local.updateBestIncome(player, data)
   local today = os.time() // RewardsConfig.DAY
   Local.rollPlaytime(data, today)
@@ -75,27 +83,26 @@ function Local.onRequest(player: Player, action: any, index: any)
   RewardsEvent:FireClient(player, Local.getState(player, data, today))
 end
 
--- Cada dia começa do zero: guarda o PlayTime total do começo do dia
+-- Um novo dia libera todos os prêmios de novo
 function Local.rollPlaytime(data: any, today: number)
   local playtime = data.Rewards.Playtime
   if playtime.Day == today then return end
   playtime.Day = today
-  playtime.StartedAt = data.Lifetime.PlayTime
   playtime.Claimed = {}
 end
 
-function Local.getPlayedSeconds(data: any): number
-  return data.Lifetime.PlayTime - data.Rewards.Playtime.StartedAt
+-- Tempo da sessão atual, contado no máximo desde as 00:00 UTC
+function Local.getPlayedSeconds(player: Player): number
+  local now = os.clock()
+  return math.min(now - (joinedAt[player] or now), os.time() % RewardsConfig.DAY)
 end
 
--- Dia da sequência a resgatar e se já pode
+-- Dia a resgatar e se já pode. O progresso nunca volta por ausência: só recomeça depois do último dia
 function Local.getDaily(data: any, today: number): (number, boolean)
   local daily = data.Rewards.Daily
   if daily.LastDay == today then return daily.Streak + 1, false end
-  if daily.LastDay == today - 1 and daily.Streak < #RewardsConfig.Daily then
-    return daily.Streak + 1, true
-  end
-  return 1, true
+  if daily.Streak >= #RewardsConfig.Daily then return 1, true end
+  return daily.Streak + 1, true
 end
 
 function Local.claimPlaytime(player: Player, data: any, index: any)
@@ -105,7 +112,7 @@ function Local.claimPlaytime(player: Player, data: any, index: any)
 
   local claimed = data.Rewards.Playtime.Claimed
   local key = tostring(index)
-  if claimed[key] or Local.getPlayedSeconds(data) < (reward.Minutes or 0) * 60 then return end
+  if claimed[key] or Local.getPlayedSeconds(player) < (reward.Minutes or 0) * 60 then return end
 
   -- Marca e paga sem yield no meio
   claimed[key] = true
@@ -148,7 +155,7 @@ function Local.getState(player: Player, data: any, today: number): RewardsConfig
   local nextDay, canClaim = Local.getDaily(data, today)
   return {
     Playtime = {
-      Seconds = Local.getPlayedSeconds(data),
+      Seconds = Local.getPlayedSeconds(player),
       Claimed = data.Rewards.Playtime.Claimed,
       Amounts = amounts(RewardsConfig.Playtime),
     },
