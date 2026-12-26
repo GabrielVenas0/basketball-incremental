@@ -69,14 +69,12 @@ function Local.Shoot(player: Player)
   local luck = Monetization.GetLuck(player, Local.getUpgradeValue(data, "ShootLuck"))
   local rare = Local.rollRare(luck)
 
-  -- Presente de boas-vindas: não substitui uma Mítica sorteada (fica para o próximo arremesso)
-  local isGift = false
+  -- Presente de boas-vindas: aparece como uma Lendária comum. Não substitui uma Mítica sorteada (fica para o próximo arremesso)
   data.ShotCount += 1
   player:SetAttribute("ShotCount", data.ShotCount)
   if not data.WelcomeGiftGiven and data.ShotCount >= ShotConfig.WELCOME_GIFT_SHOT
     and not (rare and rare.name == "Mitica") then
     rare = Local.findRare("Lendaria")
-    isGift = true
     data.WelcomeGiftGiven = true
   end
 
@@ -93,7 +91,7 @@ function Local.Shoot(player: Player)
   task.delay(flightTime, Local.pay, player, payment)
 
   local rarity = if rare then rare.name else nil
-  ShootEvent:FireClient(player, playerPos, balls, cooldown, rarity, amount, isGift)
+  ShootEvent:FireClient(player, playerPos, balls, cooldown, rarity, amount)
 
   if rarity == "Mitica" then
     task.delay(flightTime, function()

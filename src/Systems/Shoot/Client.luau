@@ -61,11 +61,11 @@ function Local.onRejected(retryAfter: number)
   nextShotAt = os.clock() + retryAfter
 end
 
-function Local.Shoot(playerPos: Vector3, balls: number, serverCooldown: number, rarity: string?, amount: number, isGift: boolean)
+function Local.Shoot(playerPos: Vector3, balls: number, serverCooldown: number, rarity: string?, amount: number)
   cooldown = serverCooldown
 
   local _, flightTime = ShotConfig.GetFlightTimes(playerPos.Y, basketPos.Y)
-  Effects.Play(rarity, amount, isGift, flightTime)
+  Effects.Play(rarity, amount, flightTime)
 
   local toBasket = Vector3.new(basketPos.X - playerPos.X, 0, basketPos.Z - playerPos.Z)
   local forward = if toBasket.Magnitude > 0 then toBasket.Unit else Vector3.zAxis

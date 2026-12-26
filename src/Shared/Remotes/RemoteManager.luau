@@ -21,6 +21,9 @@ local REMOTE_EVENTS = {
 	"MonetizationSyncEvent",
 	"MonetizationPromptEvent",
 
+	-- Leaderboards
+	"LeaderboardEvent",
+
 	-- Settings
 	"SettingsEvent"
 }

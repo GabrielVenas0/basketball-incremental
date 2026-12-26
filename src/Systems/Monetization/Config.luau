@@ -18,6 +18,7 @@ export type Effects = { [string]: number }
 export type GamePassDef = {
   Id: number,
   DisplayName: string,
+  Price: number, -- preço padrão em Robux, somado no Top Robux; mantenha igual ao do Creator Hub
   Disabled: boolean?, -- o servidor não abre a compra (ex.: efeito ainda não existe no jogo)
   Effects: Effects?, -- valem enquanto o jogador possuir o passe
   Rewards: Rewards?, -- entregues uma única vez, na primeira vez que o servidor vê o passe
@@ -42,12 +43,14 @@ local GamePasses: { [string]: GamePassDef } = {
   -- 79 R$. Sem Effects: o sistema de Auto Shoot vai consultar Monetization.Owns(player, "AutoShoot")
   AutoShoot = {
     Id = 2133658332,
+    Price = 79,
     DisplayName = "Auto Shoot",
     Disabled = true,
   },
   -- 49 R$
   ShootX2 = {
     Id = 2130526477,
+    Price = 49,
     DisplayName = "2x Shoot",
     Effects = { ShootMultiplier = 2 },
   },
@@ -55,6 +58,7 @@ local GamePasses: { [string]: GamePassDef } = {
   -- do arremesso é proporcional às bolas, equivale a 2x Shoot e se multiplica com o ShootX2
   BallsX2 = {
     Id = 2132926182,
+    Price = 69,
     DisplayName = "2x Shoot Amount",
     Effects = { BallAmountMultiplier = 2 },
   },
@@ -62,12 +66,14 @@ local GamePasses: { [string]: GamePassDef } = {
   -- da compra; coloque as chances também na descrição do passe, que é vendido fora do jogo
   LuckyShots = {
     Id = 2132896128,
+    Price = 39,
     DisplayName = "2x Luck",
     Effects = { LuckMultiplier = 2 },
   },
   -- 89 R$. O servidor ainda não aplica RebirthMultiplier de passe (ver ROADMAP)
   RebirthX2 = {
     Id = 2128808494,
+    Price = 89,
     DisplayName = "2x Rebirth",
     Disabled = true,
     Effects = { RebirthMultiplier = 2 },
@@ -75,6 +81,7 @@ local GamePasses: { [string]: GamePassDef } = {
   -- 79 R$, +25% Shoot. Futuro: tag, aura, mais Diamonds (subir o efeito, não o preço)
   VIP = {
     Id = 2133223965,
+    Price = 79,
     DisplayName = "VIP",
     Effects = { ShootMultiplier = 1.25 },
   },
@@ -82,6 +89,7 @@ local GamePasses: { [string]: GamePassDef } = {
   -- Futuro: 3 Diamonds, poções e um acessório raro
   StarterPack = {
     Id = 2133004015,
+    Price = 19,
     DisplayName = "Starter Pack",
     Rewards = { Shoot = 25000 },
   },

@@ -373,12 +373,25 @@ function Local.grantRewards(player: Player)
     if not playerOwned then return end
 
     local key = tostring(pass.Id)
+    Local.countPassPrice(player, data, pass, playerOwned[name] == true)
     if pass.Rewards and pass.Id ~= 0 and playerOwned[name] and not data.Monetization.GrantedPasses[key] then
       -- Marca e paga sem yield no meio: duas chamadas ao mesmo tempo não pagam duas vezes
       data.Monetization.GrantedPasses[key] = true
       Local.giveRewards(player, pass.Rewards)
     end
   end
+end
+
+-- Soma o preço de cada passe no Top Robux uma única vez. É o preço padrão: o que o jogador pagou
+-- pode ser menor (preço regional), e o Roblox não informa esse valor para passes
+function Local.countPassPrice(player: Player, data: any, pass: MonetizationConfig.GamePassDef, isOwned: boolean)
+  local key = tostring(pass.Id)
+  if not isOwned or pass.Id == 0 or data.Monetization.CountedPasses[key] then return end
+  -- O dono do jogo possui os passes sem ter comprado
+  if game.CreatorType == Enum.CreatorType.User and player.UserId == game.CreatorId then return end
+
+  data.Monetization.CountedPasses[key] = true
+  DataStoreManager.AddLifetime(player, "RobuxSpent", pass.Price)
 end
 
 -- Developer products. Idempotente: o PurchaseId vai para o perfil junto com a recompensa, e a
@@ -409,6 +422,7 @@ function Local.processReceipt(receipt: { [string]: any }): Enum.ProductPurchaseD
       table.remove(receipts, 1)
     end
     Local.giveRewards(player, product.Rewards)
+    DataStoreManager.AddLifetime(player, "RobuxSpent", receipt.CurrencySpent or 0)
   end
 
   local saved = DataStoreManager.ConfirmSaved(player, function(savedData: any)
