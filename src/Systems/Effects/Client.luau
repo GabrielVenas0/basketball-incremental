@@ -1,14 +1,14 @@
 --!strict
--- Apresentação das cestas raras: texto, som, brilho e cutscene
+-- Apresentação das cestas: texto, som, brilho e zoom nas mais raras
 local Workspace = game:GetService("Workspace")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local SoundService = game:GetService("SoundService")
 local Debris = game:GetService("Debris")
 
 local RemoteManager = require(ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("RemoteManager"))
+local FormatNumber = require(ReplicatedStorage:WaitForChild("FormatNumber"))
 local RareAnnounceEvent = RemoteManager.GetEvent("RareAnnounceEvent")
 
 local player = Players.LocalPlayer
@@ -19,11 +19,11 @@ local NORMAL_STYLE = { color = Color3.new(1, 1, 1), size = 30, particles = 8, ri
 local STYLES = {
   Perfeita = { label = "PERFECT!", color = Color3.fromRGB(90, 220, 255), pitch = 1,
     size = 46, particles = 35, ring = 180, shake = 0.15 },
-  Epica = { label = "EPIC!", color = Color3.fromRGB(190, 110, 255), pitch = 1.2, zoom = true,
+  Epica = { label = "EPIC!", color = Color3.fromRGB(190, 110, 255), pitch = 1.2,
     size = 58, particles = 60, ring = 260, shake = 0.3 },
-  Lendaria = { label = "LEGENDARY!", color = Color3.fromRGB(255, 190, 40), pitch = 1.4, cutscene = true,
+  Lendaria = { label = "LEGENDARY!", color = Color3.fromRGB(255, 190, 40), pitch = 1.4, zoom = true,
     size = 70, particles = 100, ring = 340, shake = 0.5 },
-  Mitica = { label = "MYTHIC!", color = Color3.fromRGB(255, 70, 90), pitch = 1.6, cutscene = true,
+  Mitica = { label = "MYTHIC!", color = Color3.fromRGB(255, 70, 90), pitch = 1.6, zoom = true,
     size = 84, particles = 160, ring = 440, shake = 0.8 },
 }
 
@@ -31,9 +31,8 @@ local Local = {}
 local Public = {}
 
 local gui: ScreenGui
-local skipButton: TextButton
-local cutscenesEnabled = true
-local stopCutscene: (() -> ())? = nil
+
+local TOTAL_IDLE = 1.2 -- segundos sem cesta normal até o total sumir
 
 function Public.Init()
   gui = Instance.new("ScreenGui")
@@ -41,35 +40,22 @@ function Public.Init()
   gui.ResetOnSpawn = false
   gui.Parent = player:WaitForChild("PlayerGui")
 
-  skipButton = Local.createButton("Skip", UDim2.new(0.5, -60, 0.82, 0))
-  skipButton.Visible = false
-  skipButton.Activated:Connect(function()
-    if stopCutscene then stopCutscene() end
-  end)
-
-  local toggle = Local.createButton("Cutscenes: on", UDim2.new(1, -132, 0.5, 0))
-  toggle.Activated:Connect(function()
-    cutscenesEnabled = not cutscenesEnabled
-    toggle.Text = if cutscenesEnabled then "Cutscenes: on" else "Cutscenes: off"
-    if not cutscenesEnabled and stopCutscene then stopCutscene() end
-  end)
-
   RareAnnounceEvent.OnClientEvent:Connect(function(name: string)
     Local.showText(`{name} hit a MYTHIC basket!`, STYLES.Mitica.color, 0.12)
   end)
 end
 
 -- Chamado em todo arremesso, no lançamento; `flightTime` é quando a bola chega no aro
-function Public.Play(rarity: string?, amountText: string, isGift: boolean, flightTime: number)
+function Public.Play(rarity: string?, amount: number, isGift: boolean, flightTime: number)
   local style: any = if rarity then STYLES[rarity] else NORMAL_STYLE
   if not style then return end
 
-  if style.cutscene and cutscenesEnabled then
-    Local.playCutscene(math.clamp(flightTime + 0.5, 2, 4))
-  end
-
   task.delay(flightTime, function()
-    Local.popup(style, amountText, isGift)
+    if rarity then
+      Local.popup(style, FormatNumber(amount), isGift)
+    else
+      Local.addToTotal(amount)
+    end
     Local.burst(style.color, style.particles)
     if style.ring > 0 then Local.ring(style.color, style.ring) end
     if style.shake > 0 then Local.shake(style.shake) end
@@ -143,6 +129,52 @@ function Local.popup(style: any, amountText: string, isGift: boolean)
     StudsOffsetWorldSpace = start + Vector3.new(0, 4, 0),
   }):Play()
   Debris:AddItem(billboard, 1.3)
+end
+
+local total = 0
+local totalId = 0
+local totalBillboard: BillboardGui? = nil
+local totalLabel: TextLabel
+local totalScale: UIScale
+
+-- Cestas normais somam num único número, em vez de um texto por arremesso
+function Local.addToTotal(amount: number)
+  local size = NORMAL_STYLE.size * Local.screenScale()
+  if not totalBillboard then
+    total = 0
+    local billboard = createBillboard(size * 12, size * 2)
+    billboard.StudsOffsetWorldSpace = Vector3.new(0, 4, 0)
+
+    totalLabel = Instance.new("TextLabel")
+    totalLabel.BackgroundTransparency = 1
+    totalLabel.Size = UDim2.fromScale(1, 1)
+    totalLabel.Font = Enum.Font.FredokaOne
+    totalLabel.TextSize = size
+    totalLabel.TextColor3 = NORMAL_STYLE.color
+    totalLabel.Parent = billboard
+
+    local stroke = Instance.new("UIStroke")
+    stroke.Thickness = math.max(2, size / 12)
+    stroke.Parent = totalLabel
+
+    totalScale = Instance.new("UIScale")
+    totalScale.Parent = totalLabel
+    totalBillboard = billboard
+  end
+
+  total += amount
+  totalLabel.Text = `+{FormatNumber(total)} Shoot`
+  totalScale.Scale = 1.25
+  TweenService:Create(totalScale, TweenInfo.new(0.2, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+
+  totalId += 1
+  local id = totalId
+  task.delay(TOTAL_IDLE, function()
+    local billboard = totalBillboard
+    if id ~= totalId or not billboard then return end
+    billboard:Destroy()
+    totalBillboard = nil
+  end)
 end
 
 -- Explosão de faíscas na cor da raridade
@@ -228,19 +260,6 @@ function Local.ping(pitch: number)
   Debris:AddItem(sound, 2)
 end
 
-function Local.createButton(text: string, position: UDim2): TextButton
-  local button = Instance.new("TextButton")
-  button.Text = text
-  button.Position = position
-  button.Size = UDim2.fromOffset(120, 36)
-  button.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
-  button.TextColor3 = Color3.new(1, 1, 1)
-  button.Font = Enum.Font.GothamBold
-  button.TextSize = 14
-  button.Parent = gui
-  return button
-end
-
 function Local.showText(text: string, color: Color3, height: number)
   local label = Instance.new("TextLabel")
   label.Text = text
@@ -258,47 +277,23 @@ function Local.showText(text: string, color: Color3, height: number)
   Debris:AddItem(label, 2.5)
 end
 
+-- Zoom curto (cerca de 1 s) sem tirar o controle da câmera. Desligável em Settings
 function Local.zoom()
+  if player:GetAttribute("CutscenesEnabled") == false then return end
+
   local camera = Workspace.CurrentCamera
-  local info = TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, true)
   -- Não repete enquanto outro zoom está ativo, para não acumular o FOV
   if camera:GetAttribute("Zooming") then return end
   camera:SetAttribute("Zooming", true)
 
-  local tween = TweenService:Create(camera, info, { FieldOfView = camera.FieldOfView - 15 })
-  tween.Completed:Once(function()
-    camera:SetAttribute("Zooming", false)
-  end)
-  tween:Play()
-end
-
--- Cutscene única, reaproveitada por todas as raridades: a câmera gira em volta da cesta
-function Local.playCutscene(duration: number)
-  if stopCutscene then return end
-
-  local camera = Workspace.CurrentCamera
-  local previousType = camera.CameraType
-  local elapsed = 0
-  local connection: RBXScriptConnection
-
-  local function stop()
-    connection:Disconnect()
-    camera.CameraType = previousType
-    skipButton.Visible = false
-    stopCutscene = nil
-  end
-
-  stopCutscene = stop
-  camera.CameraType = Enum.CameraType.Scriptable
-  skipButton.Visible = true
-
-  connection = RunService.RenderStepped:Connect(function(dt)
-    elapsed += dt
-    local angle = elapsed * 0.7
-    local offset = Vector3.new(math.cos(angle) * 20, 6, math.sin(angle) * 20)
-    camera.CFrame = CFrame.lookAt(basket.Position + offset, basket.Position)
-
-    if elapsed >= duration then stop() end
+  local original = camera.FieldOfView
+  TweenService:Create(camera, TweenInfo.new(0.25, Enum.EasingStyle.Quad), { FieldOfView = original - 20 }):Play()
+  task.delay(0.65, function()
+    local back = TweenService:Create(camera, TweenInfo.new(0.35, Enum.EasingStyle.Quad), { FieldOfView = original })
+    back.Completed:Once(function()
+      camera:SetAttribute("Zooming", false)
+    end)
+    back:Play()
   end)
 end
 

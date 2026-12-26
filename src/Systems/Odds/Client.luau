@@ -1,6 +1,7 @@
 --!strict
 -- Painel de chances das cestas (exigência do Roblox para itens aleatórios pagos).
--- Aparece antes de comprar sorte (upgrade ShootLuck e passe de sorte) e pelo botão "Luck Odds".
+-- Aparece antes de comprar sorte (upgrade ShootLuck e passe de sorte). Fora disso, as chances
+-- ficam no board "Luck Odds" do mapa (SurfaceGuis.LuckBoard, feito no Studio).
 -- Os números vêm de ShotConfig.GetOdds, a mesma regra do sorteio no servidor
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -79,14 +80,6 @@ function Local.build()
 
   local gui = create("ScreenGui", { Name = "LuckOddsGui", ResetOnSpawn = false, DisplayOrder = 10 },
     player:WaitForChild("PlayerGui"))
-
-  local openButton = newButton(gui, "Luck Odds", COLOR_PANEL, {
-    Position = UDim2.new(0, 12, 0.5, 0),
-    Size = UDim2.fromOffset(120, 36),
-  })
-  openButton.Activated:Connect(function()
-    Public.Show()
-  end)
 
   local frame = create("Frame", {
     AnchorPoint = Vector2.new(0.5, 0.5),

@@ -4,8 +4,8 @@
 local ShotConfig = {}
 
 ShotConfig.COOLDOWN = 1 -- segundos entre arremessos
-ShotConfig.GRAVITY = 15
-ShotConfig.ARC_HEIGHT = 15 -- altura do arco acima da cesta
+ShotConfig.GRAVITY = 40
+ShotConfig.ARC_HEIGHT = 6 -- altura do arco acima da cesta (baixo e rápido: a bola fica na tela)
 
 -- Da mais rara para a mais comum. `chance` é a chance base por arremesso
 ShotConfig.RARE_BASKETS = {
