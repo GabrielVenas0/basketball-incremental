@@ -49,7 +49,7 @@ function Public.Start()
   task.spawn(function()
     while true do
       for _, player in Players:GetPlayers() do
-        Public.CountPlayTime(player)
+        Local.countPlayTime(player)
       end
       task.wait(PLAYTIME_INTERVAL)
     end
@@ -80,8 +80,7 @@ function Public.Start()
   end
 end
 
--- Soma o tempo desde a última contagem. Pode ser chamado a qualquer momento
-function Public.CountPlayTime(player: Player)
+function Local.countPlayTime(player: Player)
   if not DataStoreManager.GetData(player) then return end
 
   local now = os.clock()
@@ -91,7 +90,7 @@ end
 
 -- Última chance de contar o tempo antes de o perfil ser salvo; não pode usar yield
 function Local.onRelease(player: Player)
-  Public.CountPlayTime(player)
+  Local.countPlayTime(player)
   countedAt[player] = nil
 
   local data = DataStoreManager.GetData(player)

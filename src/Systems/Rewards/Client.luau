@@ -72,7 +72,7 @@ function Local.bindModal(fitModal: any, modal: any, rewards: { RewardsConfig.Rew
   end)
 end
 
--- Segundos jogados hoje, contando desde a última resposta do servidor
+-- Segundos da sessão, contando desde a última resposta do servidor
 function Local.getPlayed(): number
   return if state then state.Playtime.Seconds + os.clock() - receivedAt else 0
 end
@@ -139,7 +139,9 @@ function Local.render()
     renderCard(dailyModal.Cards["Reward" .. index], reward, current.Daily.Amounts[index], index < current.Daily.Next, ready,
       if isNext then formatClock(resetIn) else "Day " .. index)
   end
-  dailyModal.Footer.Text = "Come back every day! Missing a day restarts at Day 1."
+  dailyModal.Footer.Text = if current.Daily.CanClaim
+    then "Your reward is ready!"
+    else `Next reward in <font color="#FF8C2D">{formatClock(resetIn)}</font>`
 
   buttons.PlaytimeButton.Badge.Visible = playtimeReady
   buttons.DailyButton.Badge.Visible = dailyReady
