@@ -63,6 +63,20 @@ Public.DEFAULT_PLAYER_DATA = {
     RobuxSpent = 0
   },
 
+  -- Playtime e Daily Rewards (ver RewardsConfig). Os dias são contados em UTC desde 1970
+  Rewards = {
+    BestIncome = 0, -- maior Shoot por segundo já alcançado
+    Playtime = {
+      Day = 0,
+      StartedAt = 0, -- Lifetime.PlayTime no começo do dia
+      Claimed = {} :: { [string]: boolean }
+    },
+    Daily = {
+      Streak = 0, -- último dia da sequência resgatado
+      LastDay = 0
+    }
+  },
+
   ShotCount = 0,
   WelcomeGiftGiven = false,
 

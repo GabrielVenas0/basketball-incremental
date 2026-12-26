@@ -15,7 +15,9 @@ local player = Players.LocalPlayer
 local PlayerGui = player:WaitForChild("PlayerGui")
 
 local GUI_TIMEOUT = 15
-local TOP_COLORS = { Color3.fromRGB(255, 205, 60), Color3.fromRGB(205, 215, 230), Color3.fromRGB(225, 145, 80) }
+-- Ouro, prata e bronze
+local TOP_COLORS = { Color3.fromRGB(255, 205, 60), Color3.fromRGB(214, 224, 240), Color3.fromRGB(236, 150, 88) }
+local TOP_BACKGROUNDS = { Color3.fromRGB(116, 84, 14), Color3.fromRGB(88, 98, 122), Color3.fromRGB(104, 56, 28) }
 
 type View = { list: Instance, template: any, you: any, rows: { any } }
 
@@ -73,7 +75,7 @@ local function formatValue(value: number, format: string): string
 end
 
 local function fill(row: any, rank: number?, userId: number, name: string, value: string)
-  row.Rank.Text = if rank then "#" .. rank else "-"
+  row.Rank.Text = if not rank then "-" elseif rank <= 3 then "#" .. rank else tostring(rank)
   row.Rank.TextColor3 = (rank and TOP_COLORS[rank]) or Color3.new(1, 1, 1)
   row.Avatar.Image = `rbxthumb://type=AvatarHeadShot&id={userId}&w=48&h=48`
   row.PlayerName.Text = name
@@ -91,6 +93,7 @@ function Local.render(board: LeaderboardConfig.Board)
       row = view.template:Clone()
       row.Name = "Entry" .. index
       row.LayoutOrder = index
+      if TOP_BACKGROUNDS[index] then row.BackgroundColor3 = TOP_BACKGROUNDS[index] end
       row.Parent = view.list
       view.rows[index] = row
     end
