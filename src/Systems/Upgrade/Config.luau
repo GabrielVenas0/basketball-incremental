@@ -1,6 +1,8 @@
 export type UpgradesType = {
-  BaseCost: number,
-  GrowthFactor: number,
+  -- Preço: ou uma lista fechada em Costs (um valor por nível), ou BaseCost * GrowthFactor ^ nível
+  Costs: { number }?,
+  BaseCost: number?,
+  GrowthFactor: number?,
   MaxLevel: number,
   BaseValue: number,
   Increment: number,
@@ -24,42 +26,40 @@ local Public: { [string]: UpgradesType } = {
     Increment = 0.25 -- velocidade de arremesso: nível 6 = 2.5x
   },
   ShootLuck = {
-    BaseCost = 500,
-    GrowthFactor = 1.35,
-    MaxLevel = 20,
+    Costs = { 10_000, 250_000, 5_000_000, 50_000_000, 500_000_000 },
+    MaxLevel = 5,
     BaseValue = 1,
-    Increment = 0.1 -- multiplicador de sorte: nível 20 = 3x
+    Increment = 0.2 -- multiplicador de sorte: nível 5 = 2x (Perfect em 10%, ou 20% com o passe 2x Luck)
   },
   BasketAmount = {
-    BaseCost = 1000,
-    GrowthFactor = 6,
+    Costs = { 1_000, 100_000, 1_000_000, 100_000_000, 1_000_000_000 },
     MaxLevel = 5, -- nível 5 = 6 bolas
     BaseValue = 1,
     Increment = 1
   },
 
   -- Upgrades de Rebirth: comprados com Rebirths e mantidos depois de um Rebirth.
-  -- Custos provisórios, a ajustar na simulação de economia
+  -- Custos ajustados com tools/simulate_economy.py; refazer quando houver acessórios e energy drinks
   ShootMultiplier = {
     Currency = "Rebirths",
     BaseCost = 1,
-    GrowthFactor = 1.25,
+    GrowthFactor = 1.4,
     MaxLevel = 99,
     BaseValue = 1, -- multiplicador do Shoot ganho: nível 0 = 1x, nível 1 = 2x
     Increment = 1
   },
   RebirthMultiplier = {
     Currency = "Rebirths",
-    BaseCost = 5,
-    GrowthFactor = 1.4,
+    BaseCost = 10,
+    GrowthFactor = 2,
     MaxLevel = 99,
     BaseValue = 1, -- multiplicador dos Rebirths ganhos
     Increment = 1
   },
   ShootDiscount = {
     Currency = "Rebirths",
-    BaseCost = 3,
-    GrowthFactor = 1.4,
+    BaseCost = 25,
+    GrowthFactor = 2,
     MaxLevel = 25,
     BaseValue = 0, -- desconto nos upgrades de Shoot: nível 25 = 50%
     Increment = 0.02,
@@ -67,8 +67,8 @@ local Public: { [string]: UpgradesType } = {
   },
   RareValue = {
     Currency = "Rebirths",
-    BaseCost = 5,
-    GrowthFactor = 1.5,
+    BaseCost = 25,
+    GrowthFactor = 2.2,
     MaxLevel = 20,
     BaseValue = 1, -- multiplica o valor das cestas raras (não a chance): nível 20 = 3x
     Increment = 0.1
