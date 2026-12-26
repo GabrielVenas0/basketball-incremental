@@ -9,6 +9,8 @@ local PlayerDataConfig = require(ReplicatedStorage.Configs.PlayerDataConfig)
 local ProfileStore = require(Packages:WaitForChild("ProfileStore")) 
 local ProfileConfig = require(Configs:WaitForChild("PlayerDataConfig"))
 local UpgradeConfig = require(Configs:WaitForChild("UpgradeConfig"))
+local SettingsConfig = require(ReplicatedStorage:WaitForChild("SettingsConfig"))
+local RemoteManager = require(ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("RemoteManager"))
 
 local DATA_STORE_KEY = 'Incremental_1'
 if RunService:IsStudio() then
@@ -27,6 +29,7 @@ local Profiles = {} :: ProfileStore.Profile<ProfileConfig.PlayerData>
 function Public.Init()
   Players.PlayerAdded:Connect(Local.LoadProfile)
   Players.PlayerRemoving:Connect(Local.RemoveProfile)
+  RemoteManager.GetEvent("SettingsEvent").OnServerEvent:Connect(Local.SaveSetting)
 end
 
 function Public.Start()
@@ -93,10 +96,29 @@ function Local.LoadProfile(player: Player)
   -- (o Currency o mantém em dia depois)
   player:SetAttribute("Rebirths", profile.Data.Rebirths)
   player:SetAttribute("ShotCount", profile.Data.ShotCount)
+  for name in SettingsConfig do
+    player:SetAttribute(name, (profile.Data.Settings :: any)[name])
+  end
 
   if RunService:IsStudio() then
     print(Profiles[player].Data)
   end
+end
+
+-- O nome e o valor vêm do cliente: só aceita opções conhecidas, do tipo certo
+function Local.SaveSetting(player: Player, name: unknown, value: unknown)
+  if type(name) ~= "string" then return end
+  local default = SettingsConfig[name]
+  if default == nil or type(value) ~= type(default) then return end
+  if type(value) == "number" then
+    if value ~= value then return end -- NaN não pode ir para o DataStore
+    value = math.clamp(value, 0, 1)
+  end
+
+  local data = Public.GetData(player)
+  if not data then return end
+  (data.Settings :: any)[name] = value
+  player:SetAttribute(name, value)
 end
 
 -- Reconcile só adiciona campos; os que saíram do template precisam ser apagados à mão

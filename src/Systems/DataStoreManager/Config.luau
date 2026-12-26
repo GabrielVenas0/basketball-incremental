@@ -47,6 +47,15 @@ Public.DEFAULT_PLAYER_DATA = {
     }
   },
 
+  -- Opções do menu Settings (ver ReplicatedStorage.SettingsConfig)
+  Settings = {
+    CutscenesEnabled = true,
+    ScreenShakeEnabled = true,
+    AnnouncementsEnabled = true,
+    FewerBalls = false,
+    SfxVolume = 1
+  },
+
   ShotCount = 0,
   WelcomeGiftGiven = false,
 

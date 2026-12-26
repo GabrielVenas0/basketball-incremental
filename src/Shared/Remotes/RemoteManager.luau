@@ -19,7 +19,10 @@ local REMOTE_EVENTS = {
 
 	-- Monetization System
 	"MonetizationSyncEvent",
-	"MonetizationPromptEvent"
+	"MonetizationPromptEvent",
+
+	-- Settings
+	"SettingsEvent"
 }
 
 local REMOTE_FUNCTIONS = {}

@@ -1,0 +1,13 @@
+--!strict
+-- Opções do jogador: cada chave é o atributo do Player lido pelos controllers e o campo salvo no perfil.
+-- O valor é o padrão e também define o tipo aceito pelo servidor. Números vão de 0 a 1
+
+local Public: { [string]: boolean | number } = {
+  CutscenesEnabled = true, -- zoom nas cestas Lendária e Mítica
+  ScreenShakeEnabled = true,
+  AnnouncementsEnabled = true, -- aviso de cesta Mítica de outros jogadores
+  FewerBalls = false,
+  SfxVolume = 1,
+}
+
+return Public
