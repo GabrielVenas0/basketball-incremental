@@ -9,8 +9,8 @@ local BallPath = {}
 local MAX_STAGGER = 0.09 -- segundos entre duas bolas
 local MAX_SPREAD_TIME = 0.45 -- da primeira à última bola, para não invadir o próximo arremesso
 -- Limites só do desenho (o pagamento conta todas as bolas), para a tela não ficar poluída
-BallPath.MAX_VISIBLE_PER_SHOT = 6
-BallPath.MAX_VISIBLE = 18
+BallPath.MAX_VISIBLE_PER_SHOT = 4
+BallPath.MAX_VISIBLE = 12
 
 local GOLDEN = 0.618034 -- espalha os valores sem repetir o padrão entre bolas vizinhas
 

@@ -105,6 +105,9 @@ function Local.launchBall(startPos: Vector3, side: Vector3, path: BallPath.Ball,
   ballsInAir += 1
 
   local b = ball:Clone()
+  -- Bola só de efeito: sem sombra e sem toque, que custam desempenho
+  b.CastShadow = false
+  b.CanTouch = false
   Local.styleTrail(b, rare)
   b.Destroying:Once(function()
     ballsInAir -= 1
