@@ -15,6 +15,7 @@ local SyncEvent = RemoteManager.GetEvent("MonetizationSyncEvent")
 local PromptEvent = RemoteManager.GetEvent("MonetizationPromptEvent")
 
 local PROMPT_COOLDOWN = 1
+local SYNC_COOLDOWN = 1
 local MAX_RECEIPTS = 100 -- últimos PurchaseId guardados no perfil
 local RECEIPT_DATA_TIMEOUT = 10
 local LOOKUP_ATTEMPTS = 3
@@ -31,6 +32,7 @@ local paidRandomRestricted: { [Player]: boolean } = {}
 -- true quando a posse dos passes e a política já foram consultadas
 local ready: { [Player]: boolean } = {}
 local nextPromptAt: { [Player]: number } = {}
+local pendingSync: { [Player]: boolean } = {}
 -- Compras de passe sendo conferidas, por nome
 local verifying: { [Player]: { [string]: boolean } } = {}
 local stateCallbacks: { (Player) -> () } = {}
@@ -43,7 +45,7 @@ function Public.Init()
 
   Players.PlayerAdded:Connect(Local.onPlayerAdded)
   Players.PlayerRemoving:Connect(Local.onPlayerRemoving)
-  SyncEvent.OnServerEvent:Connect(Local.sendSnapshot)
+  SyncEvent.OnServerEvent:Connect(Local.onSyncRequest)
   PromptEvent.OnServerEvent:Connect(Local.onPrompt)
   MarketplaceService.PromptGamePassPurchaseFinished:Connect(Local.onPassPurchaseFinished)
   -- Só pode haver um ProcessReceipt no jogo: este serviço é o dono dele
@@ -243,6 +245,22 @@ function Local.onPlayerRemoving(player: Player)
   ready[player] = nil
   nextPromptAt[player] = nil
   verifying[player] = nil
+end
+
+-- Responde na hora e junta os pedidos do próximo segundo numa resposta só
+function Local.onSyncRequest(player: Player)
+  if pendingSync[player] ~= nil then
+    pendingSync[player] = true
+    return
+  end
+
+  pendingSync[player] = false
+  Local.sendSnapshot(player)
+  task.delay(SYNC_COOLDOWN, function()
+    local again = pendingSync[player]
+    pendingSync[player] = nil
+    if again then Local.onSyncRequest(player) end
+  end)
 end
 
 function Local.sendSnapshot(player: Player)

@@ -1,7 +1,7 @@
 --!strict
 -- Painel de chances das cestas (exigência do Roblox para itens aleatórios pagos).
--- Aparece antes de comprar sorte (upgrade ShootLuck e passe de sorte). Fora disso, as chances
--- ficam no board "Luck Odds" do mapa (SurfaceGuis.LuckBoard, feito no Studio).
+-- Aparece antes de comprar o passe de sorte. Para o upgrade ShootLuck, as chances ficam no menu
+-- Profile (feito no Studio), que precisa estar acessível antes da compra.
 -- Os números vêm de ShotConfig.GetOdds, a mesma regra do sorteio no servidor
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")

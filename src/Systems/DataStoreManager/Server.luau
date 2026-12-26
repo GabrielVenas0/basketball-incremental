@@ -24,6 +24,9 @@ local Public = {}
 
 local releaseCallbacks: { (Player) -> () } = {}
 
+-- Jogadores com o perfil sendo carregado
+local loading: { [Player]: boolean } = {}
+
 local Profiles = {} :: ProfileStore.Profile<ProfileConfig.PlayerData>
 
 function Public.Init()
@@ -57,11 +60,17 @@ function Local.CreateLeaderstats(player: Player)
 end
 
 function Local.LoadProfile(player: Player)
+  -- PlayerAdded e Start podem pegar o mesmo jogador; uma segunda sessão derrubaria a primeira
+  if loading[player] or Profiles[player] then return end
+  loading[player] = true
+
   local profile = PlayerStore:StartSessionAsync(`Player_{player.UserId}`, {
     Cancel = function()
       return player.Parent ~= Players
     end
   })
+
+  loading[player] = nil
 
   if profile == nil then
     return player:Kick('Profile failed to load. Please rejoin.')
