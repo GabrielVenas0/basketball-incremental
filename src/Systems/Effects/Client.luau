@@ -17,8 +17,9 @@ local basket = Workspace:WaitForChild("Basket") :: BasePart
 -- `size` é o tamanho do número; `particles`, `ring` e `shake` definem a força do impacto no aro
 local NORMAL_STYLE = { color = Color3.new(1, 1, 1), size = 30, particles = 8, ring = 0, shake = 0 }
 local STYLES = {
-  Perfeita = { label = "PERFECT!", color = Color3.fromRGB(90, 220, 255), pitch = 1,
-    size = 46, particles = 35, ring = 180, shake = 0.15 },
+  -- Sai em cerca de 1 a cada 3 arremessos com a sorte no máximo: entra no total, sem anel nem tremida
+  Perfeita = { label = "PERFECT!", color = Color3.fromRGB(90, 220, 255), pitch = 1, inTotal = true,
+    size = 30, particles = 16, ring = 0, shake = 0 },
   Epica = { label = "EPIC!", color = Color3.fromRGB(190, 110, 255), pitch = 1.2,
     size = 58, particles = 60, ring = 260, shake = 0.3 },
   Lendaria = { label = "LEGENDARY!", color = Color3.fromRGB(255, 190, 40), pitch = 1.4, zoom = true,
@@ -41,6 +42,7 @@ function Public.Init()
   gui.Parent = player:WaitForChild("PlayerGui")
 
   RareAnnounceEvent.OnClientEvent:Connect(function(name: string)
+    if player:GetAttribute("AnnouncementsEnabled") == false then return end
     Local.showText(`{name} hit a MYTHIC basket!`, STYLES.Mitica.color, 0.12)
   end)
 end
@@ -51,10 +53,10 @@ function Public.Play(rarity: string?, amount: number, isGift: boolean, flightTim
   if not style then return end
 
   task.delay(flightTime, function()
-    if rarity then
+    if rarity and not style.inTotal then
       Local.popup(style, FormatNumber(amount), isGift)
     else
-      Local.addToTotal(amount)
+      Local.addToTotal(amount, style)
     end
     Local.burst(style.color, style.particles)
     if style.ring > 0 then Local.ring(style.color, style.ring) end
@@ -137,8 +139,8 @@ local totalBillboard: BillboardGui? = nil
 local totalLabel: TextLabel
 local totalScale: UIScale
 
--- Cestas normais somam num único número, em vez de um texto por arremesso
-function Local.addToTotal(amount: number)
+-- Cestas normais e perfeitas somam num único número, em vez de um texto por arremesso
+function Local.addToTotal(amount: number, style: any)
   local size = NORMAL_STYLE.size * Local.screenScale()
   if not totalBillboard then
     total = 0
@@ -163,7 +165,9 @@ function Local.addToTotal(amount: number)
   end
 
   total += amount
-  totalLabel.Text = `+{FormatNumber(total)} Shoot`
+  local prefix = if style.label then style.label .. " " else ""
+  totalLabel.Text = `{prefix}+{FormatNumber(total)} Shoot`
+  totalLabel.TextColor3 = style.color
   totalScale.Scale = 1.25
   TweenService:Create(totalScale, TweenInfo.new(0.2, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 
@@ -232,6 +236,7 @@ end
 local shakeId = 0
 
 function Local.shake(strength: number)
+  if player:GetAttribute("ScreenShakeEnabled") == false then return end
   local character = player.Character
   local humanoid = if character then character:FindFirstChildOfClass("Humanoid") else nil
   if not humanoid then return end
@@ -255,6 +260,8 @@ function Local.ping(pitch: number)
   local sound = Instance.new("Sound")
   sound.SoundId = "rbxasset://sounds/electronicpingshort.wav"
   sound.PlaybackSpeed = pitch
+  -- Volume ajustável em Settings (o grupo "SFX" fica no SoundService do place)
+  sound.SoundGroup = SoundService:FindFirstChild("SFX") :: SoundGroup?
   sound.Parent = SoundService
   sound:Play()
   Debris:AddItem(sound, 2)

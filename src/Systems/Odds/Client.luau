@@ -1,7 +1,7 @@
 --!strict
 -- Painel de chances das cestas (exigência do Roblox para itens aleatórios pagos).
--- Aparece antes de comprar sorte (upgrade ShootLuck e passe de sorte). Fora disso, as chances
--- ficam no board "Luck Odds" do mapa (SurfaceGuis.LuckBoard, feito no Studio).
+-- Aparece antes de comprar o passe de sorte. Para o upgrade ShootLuck, as chances ficam no menu
+-- Profile (feito no Studio), que precisa estar acessível antes da compra.
 -- Os números vêm de ShotConfig.GetOdds, a mesma regra do sorteio no servidor
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -78,13 +78,18 @@ end
 function Local.build()
   if panel then return end
 
-  local gui = create("ScreenGui", { Name = "LuckOddsGui", ResetOnSpawn = false, DisplayOrder = 10 },
-    player:WaitForChild("PlayerGui"))
+  -- DeviceSafeInsets centraliza na tela inteira, sem o deslocamento da barra do Roblox
+  local gui = create("ScreenGui", {
+    Name = "LuckOddsGui",
+    ResetOnSpawn = false,
+    DisplayOrder = 10,
+    ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets,
+  }, player:WaitForChild("PlayerGui"))
 
   local frame = create("Frame", {
     AnchorPoint = Vector2.new(0.5, 0.5),
     Position = UDim2.fromScale(0.5, 0.5),
-    Size = UDim2.fromScale(0.92, 0.8),
+    Size = UDim2.fromScale(0.92, 0.7),
     BackgroundColor3 = COLOR_PANEL,
     Visible = false,
   }, gui)

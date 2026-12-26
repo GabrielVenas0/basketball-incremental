@@ -72,6 +72,7 @@ function Local.Shoot(player: Player)
   -- Presente de boas-vindas: não substitui uma Mítica sorteada (fica para o próximo arremesso)
   local isGift = false
   data.ShotCount += 1
+  player:SetAttribute("ShotCount", data.ShotCount)
   if not data.WelcomeGiftGiven and data.ShotCount >= ShotConfig.WELCOME_GIFT_SHOT
     and not (rare and rare.name == "Mitica") then
     rare = Local.findRare("Lendaria")

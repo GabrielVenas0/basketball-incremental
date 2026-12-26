@@ -1,4 +1,5 @@
 --!strict
+local Players = game:GetService("Players")
 local ServerScriptService = game:GetService("ServerScriptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -17,14 +18,24 @@ type UpgradeData = {
   RebirthUpgrades: { [string]: UpgradeState },
 }
 
+-- Corta spam do remote; é mais curto que o intervalo entre cliques reais
+local BUY_COOLDOWN = 0.05
+local SYNC_COOLDOWN = 1
+
+local nextBuyAt: { [Player]: number } = {}
+local nextSyncAt: { [Player]: number } = {}
 local pendingSync: { [Player]: boolean } = {}
 
 local Local = {}
 local Public = {}
 
 function Public.Init()
-  UpgradeEvent.OnServerEvent:Connect(Public.BuyUpgrade)
+  UpgradeEvent.OnServerEvent:Connect(Local.onBuyRequest)
   UpgradeSyncEvent.OnServerEvent:Connect(Local.sendSnapshot)
+  Players.PlayerRemoving:Connect(function(player)
+    nextBuyAt[player] = nil
+    nextSyncAt[player] = nil
+  end)
   -- Política e passes mudam o card de sorte e as chances mostradas
   Monetization.OnStateChanged(function(player)
     local data = DataStoreManager.GetData(player)
@@ -32,7 +43,16 @@ function Public.Init()
   end)
 end
 
-function Public.BuyUpgrade(player: Player, UpgradeName: string, isBuyMax: boolean)
+function Local.onBuyRequest(player: Player, UpgradeName: any, isBuyMax: any)
+  local now = os.clock()
+  if now < (nextBuyAt[player] or 0) then return end
+  nextBuyAt[player] = now + BUY_COOLDOWN
+
+  Public.BuyUpgrade(player, UpgradeName, isBuyMax)
+end
+
+-- Compra um nível, ou todos os que o saldo permitir com `isBuyMax`
+function Public.BuyUpgrade(player: Player, UpgradeName: any, isBuyMax: any)
   -- Os argumentos vêm do cliente: não confiar no tipo nem no conteúdo
   if type(UpgradeName) ~= "string" or not UpgradeConfig[UpgradeName] then return end
 
@@ -42,28 +62,29 @@ function Public.BuyUpgrade(player: Player, UpgradeName: string, isBuyMax: boolea
 
   local currency = Local.getCurrency(UpgradeName)
   local Upgrade = Local.getState(data, UpgradeName)
-  if Upgrade.Maxed then return end
+  local maxLevel = UpgradeConfig[UpgradeName].MaxLevel
+  local balance = Currency.Get(player, currency)
+  local spent = 0
+  local level = Upgrade.Level
 
-  local upgradeCost = Local.getCost(data, UpgradeName, Upgrade.Level)
-  if Currency.Get(player, currency) < upgradeCost then return end
-
-  Currency.Remove(player, currency, upgradeCost)
-  Upgrade.Level += 1
-  if Upgrade.Level >= UpgradeConfig[UpgradeName].MaxLevel then
-    Upgrade.Maxed = true
+  while level < maxLevel do
+    local cost = Local.getCost(data, UpgradeName, level)
+    if balance - spent < cost then break end
+    spent += cost
+    level += 1
+    if isBuyMax ~= true then break end
   end
+  if level == Upgrade.Level then return end
+
+  Currency.Remove(player, currency, spent)
+  Upgrade.Level = level
+  Upgrade.Maxed = level >= maxLevel
 
   -- O desconto muda o preço dos upgrades de Shoot: reenvia todos os cards
   if UpgradeName == "ShootDiscount" then
     Public.SyncAll(player, data)
   else
     Local.sendUpgrade(player, data, UpgradeName)
-  end
-
-  -- Lê o saldo de novo: o de antes da compra já não vale
-  local nextUpgradeCost = Local.getCost(data, UpgradeName, Upgrade.Level)
-  if isBuyMax == true and not Upgrade.Maxed and nextUpgradeCost <= Currency.Get(player, currency) then
-    Public.BuyUpgrade(player, UpgradeName, isBuyMax)
   end
 end
 
@@ -88,6 +109,9 @@ function Local.publishLuck(player: Player, level: number)
   player:SetAttribute("LuckLevel", level)
   player:SetAttribute("LuckPassMultiplier", Monetization.GetMultiplier(player, "LuckMultiplier"))
   player:SetAttribute("Luck", Monetization.GetLuck(player, Local.calculateBuff("ShootLuck", level)))
+  -- Efeitos dos passes, mostrados no Profile
+  player:SetAttribute("PassShootMultiplier", Monetization.GetMultiplier(player, "ShootMultiplier"))
+  player:SetAttribute("PassBallMultiplier", Monetization.GetMultiplier(player, "BallAmountMultiplier"))
 end
 
 -- Upgrades de Rebirth ficam em outra tabela do perfil, para o reset não apagá-los
@@ -103,10 +127,13 @@ function Local.sendUpgrade(player: Player, data: UpgradeData, UpgradeName: strin
   local UpgradeBuff = Local.calculateBuff(UpgradeName, Upgrade.Level)
   local currency = Local.getCurrency(UpgradeName)
 
-  -- Upgrades de Rebirth mostram "atual > próximo"; o multiplicador também vai por atributo
+  -- O valor atual vai por atributo (Profile e outros painéis do cliente)
+  player:SetAttribute(UpgradeName, UpgradeBuff)
+
+  -- Upgrades de Rebirth mostram "atual > próximo". A sorte também: por ser item aleatório pago, o
+  -- efeito precisa aparecer em números antes da compra (as chances ficam no menu Profile)
   local NextBuff = nil
-  if currency == "Rebirths" then
-    player:SetAttribute(UpgradeName, UpgradeBuff)
+  if currency == "Rebirths" or UpgradeName == "ShootLuck" then
     if not Upgrade.Maxed then
       NextBuff = Local.calculateBuff(UpgradeName, Upgrade.Level + 1)
     end
@@ -135,13 +162,18 @@ function Local.sendSnapshot(player: Player)
   if pendingSync[player] then return end
   pendingSync[player] = true
 
+  -- Pedidos seguidos viram uma resposta só, atrasada, em vez de se perderem
+  local wait = (nextSyncAt[player] or 0) - os.clock()
+  if wait > 0 then task.wait(wait) end
+
   local data = DataStoreManager.GetData(player)
   while not data and player.Parent do
     task.wait(0.2)
     data = DataStoreManager.GetData(player)
   end
 
-  if data then
+  if data and player.Parent then
+    nextSyncAt[player] = os.clock() + SYNC_COOLDOWN
     Public.SyncAll(player, data)
   end
 
@@ -167,7 +199,14 @@ end
 -- Preço para comprar o próximo nível, partindo de `level`
 function Local.getCost(data: UpgradeData, UpgradeName: string, level: number): number
   local UpgradeConf = UpgradeConfig[UpgradeName]
-  local cost = UpgradeConf.BaseCost * UpgradeConf.GrowthFactor ^ level
+  if level >= UpgradeConf.MaxLevel then return 0 end -- no máximo: não há o que comprar
+
+  local cost: number
+  if UpgradeConf.Costs then
+    cost = UpgradeConf.Costs[level + 1]
+  else
+    cost = assert(UpgradeConf.BaseCost) * assert(UpgradeConf.GrowthFactor) ^ level
+  end
 
   -- O desconto de Rebirth vale só para os upgrades comprados com Shoot
   if Local.getCurrency(UpgradeName) == "Shoot" then
