@@ -56,12 +56,21 @@ Public.DEFAULT_PLAYER_DATA = {
     SfxVolume = 1
   },
 
+  -- Totais que nunca são zerados; alimentam os leaderboards (ver LeaderboardConfig)
+  Lifetime = {
+    TotalShoot = 0, -- todo Shoot recebido: cestas e pacotes comprados
+    PlayTime = 0, -- segundos
+    RobuxSpent = 0
+  },
+
   ShotCount = 0,
   WelcomeGiftGiven = false,
 
   Monetization = {
     -- Passes cuja recompensa única já foi entregue, por Id (ex.: StarterPack)
     GrantedPasses = {} :: { [string]: boolean },
+    -- Passes cujo preço já entrou em Lifetime.RobuxSpent, por Id
+    CountedPasses = {} :: { [string]: boolean },
     -- Últimos PurchaseId de developer products já pagos (impede pagar duas vezes)
     ProcessedReceipts = {} :: { string }
   }

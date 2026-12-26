@@ -46,6 +46,9 @@ function Public.Add(player: Player, currency: string, amount: number)
   if not data then return end
 
   Local.write(player, data, currency, Local.read(data, currency) + amount)
+  if currency == "Shoot" then
+    DataStoreManager.AddLifetime(player, "TotalShoot", amount)
+  end
 end
 
 function Public.Remove(player: Player, currency: string, amount: number)

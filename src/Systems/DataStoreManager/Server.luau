@@ -105,6 +105,9 @@ function Local.LoadProfile(player: Player)
   -- (o Currency o mantém em dia depois)
   player:SetAttribute("Rebirths", profile.Data.Rebirths)
   player:SetAttribute("ShotCount", profile.Data.ShotCount)
+  for field, value in profile.Data.Lifetime :: any do
+    player:SetAttribute(field, math.floor(value))
+  end
   for name in SettingsConfig do
     player:SetAttribute(name, (profile.Data.Settings :: any)[name])
   end
@@ -186,6 +189,16 @@ function Public.ConfirmSaved(player: Player, isSaved: (any) -> boolean, timeout:
     if isSaved(profile.LastSavedData) then return true end
   end
   return false
+end
+
+-- Soma num total permanente (Lifetime) e publica o valor como atributo
+function Public.AddLifetime(player: Player, field: string, amount: number)
+  local data = Public.GetData(player)
+  if not data then return end
+
+  local lifetime = data.Lifetime :: any
+  lifetime[field] += amount
+  player:SetAttribute(field, math.floor(lifetime[field]))
 end
 
 function Public.GetData(player: Player): PlayerDataConfig.PlayerData?

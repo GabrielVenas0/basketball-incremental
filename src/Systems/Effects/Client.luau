@@ -48,13 +48,13 @@ function Public.Init()
 end
 
 -- Chamado em todo arremesso, no lançamento; `flightTime` é quando a bola chega no aro
-function Public.Play(rarity: string?, amount: number, isGift: boolean, flightTime: number)
+function Public.Play(rarity: string?, amount: number, flightTime: number)
   local style: any = if rarity then STYLES[rarity] else NORMAL_STYLE
   if not style then return end
 
   task.delay(flightTime, function()
     if rarity and not style.inTotal then
-      Local.popup(style, FormatNumber(amount), isGift)
+      Local.popup(style, FormatNumber(amount))
     else
       Local.addToTotal(amount, style)
     end
@@ -83,7 +83,7 @@ local function createBillboard(width: number, height: number): BillboardGui
 end
 
 -- Número de "acerto crítico" saindo do aro
-function Local.popup(style: any, amountText: string, isGift: boolean)
+function Local.popup(style: any, amountText: string)
   local screen = Local.screenScale()
   local size = style.size * screen
   local billboard = createBillboard(size * 12, size * 3)
@@ -121,8 +121,7 @@ function Local.popup(style: any, amountText: string, isGift: boolean)
   end
 
   if style.label then
-    local title = if isGift then "WELCOME GIFT! " .. style.label else style.label
-    addLine(title, size * 0.6, 0, 0.35)
+    addLine(style.label, size * 0.6, 0, 0.35)
   end
   addLine(`+{amountText} Shoot`, size, 0.35, 0.65)
 
