@@ -47,7 +47,7 @@ function Public.Init()
     if stopCutscene then stopCutscene() end
   end)
 
-  local toggle = Local.createButton("Cutscenes: on", UDim2.new(1, -132, 0.72, 0))
+  local toggle = Local.createButton("Cutscenes: on", UDim2.new(1, -132, 0.78, 0))
   toggle.Activated:Connect(function()
     cutscenesEnabled = not cutscenesEnabled
     toggle.Text = if cutscenesEnabled then "Cutscenes: on" else "Cutscenes: off"
