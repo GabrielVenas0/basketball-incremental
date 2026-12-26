@@ -2,6 +2,11 @@
   "name": "Basketball Incremental",
   "tree": {
     "$className": "DataModel",
+    "ReplicatedFirst": {
+      "LoadingScreen": {
+        "$path": "src/First/LoadingScreen.client.luau"
+      }
+    },
     "ReplicatedStorage": {
       "$path": "src/Shared",
       "Configs": {

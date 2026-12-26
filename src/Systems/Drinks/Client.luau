@@ -1,9 +1,11 @@
 --!strict
 -- Inventário de Energy Drinks e buffs ativos no HUD, feitos no Studio em MainHUD:
 --   Modals.DrinksModal.Cards.<nome do drink>: Icon, Count, Status e Button
---   ActiveDrinks.<Shoot|Luck|Rebirth>: Icon, Multiplier e Time
+--   ActiveDrinks.<Shoot|Luck|Rebirth> (botão): Icon, Time e Info (Title e Effect)
+-- Cada Icon pode ter um Fallback, mostrado enquanto o drink não tem imagem
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
 local DrinksConfig = require(ReplicatedStorage:WaitForChild("DrinksConfig"))
 local RemoteManager = require(ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("RemoteManager"))
@@ -14,6 +16,8 @@ local player = Players.LocalPlayer
 local COLOR_USE = Color3.fromRGB(46, 185, 95)
 local COLOR_EMPTY = Color3.fromRGB(22, 28, 52)
 local GUI_TIMEOUT = 15
+local INFO_TIME = 3 -- segundos que o card de informação fica aberto depois do toque
+local TOUCH_OFFSET = 116 -- no celular, os buffs ficam à direita do direcional
 
 local Local = {}
 local Public = {}
@@ -41,9 +45,20 @@ function Public.Start()
   end
 
   (require :: any)(hud:WaitForChild("FitModal"))(modal)
+  for _, buff in DrinksConfig.Buffs do
+    Local.bindInfo(activeFrame[buff])
+  end
+  local position = activeFrame.Position
+  local function place()
+    local offset = if Local.isTouch() then TOUCH_OFFSET else 0
+    activeFrame.Position = position + UDim2.fromOffset(offset, 0)
+  end
+  UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(place)
+  place()
+
   for name, drink in DrinksConfig.Drinks do
     local card = modal.Cards[name]
-    card.Icon.Image = drink.Icon
+    Local.setIcon(card.Icon, drink)
     card.Button.Activated:Connect(function()
       if (state.Owned[name] or 0) > 0 then DrinksEvent:FireServer("Use", name) end
     end)
@@ -54,6 +69,36 @@ function Public.Start()
     Local.render()
     task.wait(0.5)
   end
+end
+
+function Local.isTouch(): boolean
+  return UserInputService.PreferredInput == Enum.PreferredInput.Touch
+end
+
+-- Nome do efeito: com o mouse em cima, ou por alguns segundos depois de um toque
+function Local.bindInfo(chip: any)
+  local shown = 0
+  chip.MouseEnter:Connect(function()
+    if not Local.isTouch() then chip.Info.Visible = true end
+  end)
+  chip.MouseLeave:Connect(function()
+    if not Local.isTouch() then chip.Info.Visible = false end
+  end)
+  chip.Activated:Connect(function()
+    if not Local.isTouch() then return end
+    shown += 1
+    local id = shown
+    chip.Info.Visible = true
+    task.delay(INFO_TIME, function()
+      if id == shown then chip.Info.Visible = false end
+    end)
+  end)
+end
+
+function Local.setIcon(icon: any, drink: DrinksConfig.Drink)
+  icon.Image = drink.Icon
+  local fallback = icon:FindFirstChild("Fallback")
+  if fallback then fallback.Visible = drink.Icon == "" end
 end
 
 local function formatClock(seconds: number): string
@@ -75,8 +120,9 @@ function Local.render()
     if name then
       local drink = DrinksConfig.Drinks[name]
       current[name] = true
-      chip.Icon.Image = drink.Icon
-      chip.Multiplier.Text = `{drink.Multiplier}x {buff}`
+      Local.setIcon(chip.Icon, drink)
+      chip.Info.Title.Text = drink.DisplayName
+      chip.Info.Effect.Text = `{drink.Multiplier}x {buff}`
       chip.Time.Text = formatClock(state.Active[name] - (os.clock() - receivedAt))
     end
   end

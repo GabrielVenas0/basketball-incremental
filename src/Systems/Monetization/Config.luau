@@ -25,6 +25,8 @@ export type GamePassDef = {
   Disabled: boolean?, -- o servidor não abre a compra (ex.: efeito ainda não existe no jogo)
   Effects: Effects?, -- valem enquanto o jogador possuir o passe
   Rewards: Rewards?, -- entregues uma única vez, na primeira vez que o servidor vê o passe
+  -- Pacotes avulsos que somam o mesmo conteúdo: a loja mostra esse total riscado ao lado do preço
+  ValueOf: { [string]: number }?,
 }
 
 export type DevProductDef = {
@@ -96,12 +98,13 @@ local GamePasses: { [string]: GamePassDef } = {
     DisplayName = "Starter Pack",
     Rewards = { Shoot = 25000 },
   },
-  -- Preço proposto: 19999 R$. Item aleatório pago, por causa do drink de sorte: coloque as chances na descrição
+  -- 1299 R$. Item aleatório pago, por causa do drink de sorte: coloque as chances na descrição
   DrinksBundle = {
     Id = 0,
-    Price = 19999,
+    Price = 1299,
     DisplayName = "Drinks Bundle",
     Rewards = { ShootDrink2 = 999, LuckDrink2 = 999, RebirthDrink2 = 999 },
+    ValueOf = { ShootDrink2Pack = 333, LuckDrink2Pack = 333, RebirthDrink2Pack = 333 },
   },
 }
 

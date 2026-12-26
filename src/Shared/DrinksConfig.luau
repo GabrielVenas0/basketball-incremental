@@ -19,7 +19,7 @@ export type State = {
 
 local Public = {}
 
-Public.DURATION = 300 -- segundos por lata
+Public.DURATION = 600 -- segundos por lata
 
 local ORANGE, GREEN, PURPLE = Color3.fromRGB(230, 120, 30), Color3.fromRGB(34, 150, 80), Color3.fromRGB(125, 65, 200)
 
