@@ -88,6 +88,9 @@ function Local.publishLuck(player: Player, level: number)
   player:SetAttribute("LuckLevel", level)
   player:SetAttribute("LuckPassMultiplier", Monetization.GetMultiplier(player, "LuckMultiplier"))
   player:SetAttribute("Luck", Monetization.GetLuck(player, Local.calculateBuff("ShootLuck", level)))
+  -- Efeitos dos passes, mostrados no Profile
+  player:SetAttribute("PassShootMultiplier", Monetization.GetMultiplier(player, "ShootMultiplier"))
+  player:SetAttribute("PassBallMultiplier", Monetization.GetMultiplier(player, "BallAmountMultiplier"))
 end
 
 -- Upgrades de Rebirth ficam em outra tabela do perfil, para o reset não apagá-los
@@ -103,10 +106,12 @@ function Local.sendUpgrade(player: Player, data: UpgradeData, UpgradeName: strin
   local UpgradeBuff = Local.calculateBuff(UpgradeName, Upgrade.Level)
   local currency = Local.getCurrency(UpgradeName)
 
-  -- Upgrades de Rebirth mostram "atual > próximo"; o multiplicador também vai por atributo
+  -- O valor atual vai por atributo (Profile e outros painéis do cliente)
+  player:SetAttribute(UpgradeName, UpgradeBuff)
+
+  -- Upgrades de Rebirth mostram "atual > próximo"
   local NextBuff = nil
   if currency == "Rebirths" then
-    player:SetAttribute(UpgradeName, UpgradeBuff)
     if not Upgrade.Maxed then
       NextBuff = Local.calculateBuff(UpgradeName, Upgrade.Level + 1)
     end

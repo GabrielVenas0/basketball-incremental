@@ -42,6 +42,7 @@ function Public.Init()
   gui.Parent = player:WaitForChild("PlayerGui")
 
   RareAnnounceEvent.OnClientEvent:Connect(function(name: string)
+    if player:GetAttribute("AnnouncementsEnabled") == false then return end
     Local.showText(`{name} hit a MYTHIC basket!`, STYLES.Mitica.color, 0.12)
   end)
 end
@@ -235,6 +236,7 @@ end
 local shakeId = 0
 
 function Local.shake(strength: number)
+  if player:GetAttribute("ScreenShakeEnabled") == false then return end
   local character = player.Character
   local humanoid = if character then character:FindFirstChildOfClass("Humanoid") else nil
   if not humanoid then return end
@@ -258,6 +260,8 @@ function Local.ping(pitch: number)
   local sound = Instance.new("Sound")
   sound.SoundId = "rbxasset://sounds/electronicpingshort.wav"
   sound.PlaybackSpeed = pitch
+  -- Volume ajustável em Settings (o grupo "SFX" fica no SoundService do place)
+  sound.SoundGroup = SoundService:FindFirstChild("SFX") :: SoundGroup?
   sound.Parent = SoundService
   sound:Play()
   Debris:AddItem(sound, 2)

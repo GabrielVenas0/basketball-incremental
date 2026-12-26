@@ -92,6 +92,7 @@ function Local.LoadProfile(player: Player)
   -- Atributo replicado para as UIs de Rebirth; fora do leaderstats, que mostra só o Shoot
   -- (o Currency o mantém em dia depois)
   player:SetAttribute("Rebirths", profile.Data.Rebirths)
+  player:SetAttribute("ShotCount", profile.Data.ShotCount)
 
   if RunService:IsStudio() then
     print(Profiles[player].Data)

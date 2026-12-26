@@ -71,7 +71,9 @@ function Local.Shoot(playerPos: Vector3, balls: number, serverCooldown: number, 
   local forward = if toBasket.Magnitude > 0 then toBasket.Unit else Vector3.zAxis
   local side = forward:Cross(Vector3.yAxis)
 
-  local visible = math.min(balls, BallPath.MAX_VISIBLE_PER_SHOT)
+  -- "Fewer balls" em Settings, para celulares mais fracos
+  local perShot = if player:GetAttribute("FewerBalls") == true then 2 else BallPath.MAX_VISIBLE_PER_SHOT
+  local visible = math.min(balls, perShot)
   for i = 1, visible do
     local path = BallPath.Plan(i, visible)
     task.delay(path.delay, Local.launchBall, playerPos, side, path, flightTime, rarity ~= nil and rarity ~= "Perfeita")
