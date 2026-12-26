@@ -121,6 +121,15 @@ function Public.PayPending(player: Player)
   Local.payPending(player)
 end
 
+-- Shoot por segundo clicando sem parar, sem contar cestas raras nem buffs temporários
+function Public.GetIncome(player: Player, data: any): number
+  local balls = math.floor(Local.getUpgradeValue(data, "BasketAmount")
+    * Monetization.GetMultiplier(player, "BallAmountMultiplier") + 1e-6)
+  return Local.getUpgradeValue(data, "ShootValue") * balls * Local.getUpgradeValue(data, "ShootMultiplier")
+    * Monetization.GetMultiplier(player, "ShootMultiplier")
+    * Local.getUpgradeValue(data, "ShootRate") / ShotConfig.COOLDOWN
+end
+
 function Local.getUpgradeValue(data, name: string): number
   local conf = UpgradeConfig[name]
   -- Upgrades de Rebirth ficam em outra tabela do perfil

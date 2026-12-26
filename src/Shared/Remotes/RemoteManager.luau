@@ -24,6 +24,9 @@ local REMOTE_EVENTS = {
 	-- Leaderboards
 	"LeaderboardEvent",
 
+	-- Playtime e Daily Rewards
+	"RewardsEvent",
+
 	-- Settings
 	"SettingsEvent"
 }

@@ -17,6 +17,9 @@
         },
         "LeaderboardConfig": {
           "$path": "src/Systems/Leaderboard/Config.luau"
+        },
+        "RewardsConfig": {
+          "$path": "src/Systems/Rewards/Config.luau"
         }
       }
     },
@@ -40,6 +43,9 @@
         },
         "Rebirth": {
           "$path": "src/Systems/Rebirth/Server.luau"
+        },
+        "Rewards": {
+          "$path": "src/Systems/Rewards/Server.luau"
         },
         "Shoot": {
           "$path": "src/Systems/Shoot/Server.luau"
@@ -74,6 +80,9 @@
           },
           "Rebirth": {
             "$path": "src/Systems/Rebirth/Client.luau"
+          },
+          "Rewards": {
+            "$path": "src/Systems/Rewards/Client.luau"
           },
           "Shoot": {
             "$path": "src/Systems/Shoot/Client.luau"
