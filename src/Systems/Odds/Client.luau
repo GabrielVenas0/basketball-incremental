@@ -138,11 +138,14 @@ function Local.render()
   local luck = (player:GetAttribute("Luck") or 1) :: number
   local rareValue = (player:GetAttribute("RareValue") or 1) :: number
 
-  -- Colunas: a chance atual e a chance com o item. Um drink substitui o que estiver ativo
+  -- Colunas: a chance atual e a chance com o item. Entre drinks de sorte vale só o mais forte
   local columns = { { title = "Now", luck = luck } }
+  local activeDrink = (player:GetAttribute("DrinkLuck") or 1) :: number
   if boost and not restricted then
-    local base = if boost.IsDrink then luck / ((player:GetAttribute("DrinkLuck") or 1) :: number) else luck
-    table.insert(columns, { title = "With " .. boost.Name, luck = base * boost.Multiplier })
+    local boosted = if boost.IsDrink
+      then luck / activeDrink * math.max(activeDrink, boost.Multiplier)
+      else luck * boost.Multiplier
+    table.insert(columns, { title = "With " .. boost.Name, luck = boosted })
   end
 
   grid:ClearAllChildren()
@@ -177,6 +180,9 @@ function Local.render()
   else
     local duration = if boost.IsDrink then ` for {DrinksConfig.DURATION // 60} minutes per drink` else ""
     note.Text = `{boost.Name} multiplies your rare basket odds by {boost.Multiplier}{duration}. {gift}`
+    if boost.IsDrink and activeDrink > boost.Multiplier then
+      note.Text = `Your active drink is stronger: {boost.Name} only starts when it ends. ` .. note.Text
+    end
   end
   buyButton.Visible = onConfirm ~= nil and not restricted
 end

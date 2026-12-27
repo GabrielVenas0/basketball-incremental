@@ -146,14 +146,15 @@ function Local.RemoveObsoleteFields(data: any)
   end
 end
 
--- Um upgrade cujo nível máximo diminuiu não pode continuar acima dele nos perfis antigos
+-- O nível máximo pode ter mudado desde o último salvamento: corta o que passou dele e recalcula Maxed,
+-- para liberar de novo a compra quando o máximo aumenta
 function Local.ClampUpgradeLevels(data: any)
   for _, upgrades in { data.Upgrades, data.RebirthUpgrades } do
     for name, state in upgrades do
       local config = UpgradeConfig[name]
-      if config and state.Level >= config.MaxLevel then
-        state.Level = config.MaxLevel
-        state.Maxed = true
+      if config then
+        state.Level = math.min(state.Level, config.MaxLevel)
+        state.Maxed = state.Level >= config.MaxLevel
       end
     end
   end
