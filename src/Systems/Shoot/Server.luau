@@ -16,7 +16,9 @@ local ShootEvent = RemoteManager.GetEvent("ShootEvent")
 local RareAnnounceEvent = RemoteManager.GetEvent("RareAnnounceEvent")
 local ShootRejectedEvent = RemoteManager.GetEvent("ShootRejectedEvent")
 
-local basket = Workspace:WaitForChild("Basket") :: BasePart
+local BASKET_TIMEOUT = 15
+-- Procurado no Start: se faltar no mapa, só o arremesso para, e os outros serviços carregam
+local basket: BasePart? = nil
 
 -- Folga para variação de latência, sem aumentar a taxa média de arremessos
 local JITTER_TOLERANCE = 0.1
@@ -36,6 +38,13 @@ function Public.Init()
   DataStoreManager.OnBeforeRelease(Local.payPending)
 end
 
+function Public.Start()
+  basket = Workspace:WaitForChild("Basket", BASKET_TIMEOUT) :: BasePart?
+  if not basket then
+    warn('Shoot: falta a peça "Basket" no Workspace; os arremessos estão desligados')
+  end
+end
+
 function Local.onZone(player: Player): (boolean, Vector3)
   local character = player.Character
   if not character then return false, Vector3.zero end
@@ -48,6 +57,9 @@ function Local.onZone(player: Player): (boolean, Vector3)
 end
 
 function Local.Shoot(player: Player)
+  local target = basket
+  if not target then return end
+
   local now = os.clock()
   local allowedAt = nextShotAt[player] or now
   if now < allowedAt - JITTER_TOLERANCE then
@@ -86,7 +98,7 @@ function Local.Shoot(player: Player)
     * Drinks.GetMultiplier(player, "Shoot") + 1e-6)
 
   -- O servidor paga sozinho quando a bola chegaria na cesta
-  local _, flightTime = ShotConfig.GetFlightTimes(playerPos.Y, basket.Position.Y)
+  local _, flightTime = ShotConfig.GetFlightTimes(playerPos.Y, target.Position.Y)
   local payment = { amount = amount }
   pending[player] = pending[player] or {}
   pending[player][payment] = true

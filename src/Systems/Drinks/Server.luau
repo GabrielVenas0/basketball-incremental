@@ -34,10 +34,11 @@ function Public.Start()
   while true do
     task.wait(TICK)
     local now = os.clock()
-    for _, player in Players:GetPlayers() do
-      Local.tick(player, now - last)
-    end
+    local elapsed = now - last
     last = now
+    DataStoreManager.ForEachLoaded("Drinks", function(player, data)
+      Local.tick(player, data, elapsed)
+    end)
   end
 end
 
@@ -90,10 +91,7 @@ function Local.use(player: Player, data: any, name: any)
 end
 
 -- Só o drink em vigor de cada buff gasta tempo
-function Local.tick(player: Player, elapsed: number)
-  local data = DataStoreManager.GetData(player)
-  if not data then return end
-
+function Local.tick(player: Player, data: any, elapsed: number)
   if not multipliers[player] then
     Local.refresh(player, data)
     Local.send(player, data)
