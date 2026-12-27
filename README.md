@@ -45,7 +45,7 @@ Um sistema novo começa como cópia de `src/Systems/_Template` e precisa de uma 
 | Playtime e Daily Rewards | `src/Systems/Rewards/Config.luau` |
 | Energy Drinks | `src/Shared/DrinksConfig.luau` |
 
-O simulador de economia ainda não considera Energy Drinks nem recompensas:
+Comando para rodar o Simulador de economia: 
 
 ```bash
 python3 tools/simulate_economy.py
