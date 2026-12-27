@@ -30,6 +30,9 @@ local REMOTE_EVENTS = {
 	-- Energy Drinks
 	"DrinksEvent",
 
+	-- Bolsas e acessórios
+	"AccessoriesEvent",
+
 	-- Settings
 	"SettingsEvent"
 }

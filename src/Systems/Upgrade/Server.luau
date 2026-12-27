@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Currency = require(script.Parent.Currency)
 local Monetization = require(script.Parent.Monetization)
 local Drinks = require(script.Parent.Drinks)
+local Accessories = require(script.Parent.Accessories)
 local DataStoreManager = require(ServerScriptService.Services.DataStoreManager)
 local UpgradeConfig = require(ReplicatedStorage:WaitForChild("Configs"):WaitForChild("UpgradeConfig"))
 local RemoteManager = require(ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("RemoteManager"))
@@ -42,11 +43,12 @@ function Public.Init()
     local data = DataStoreManager.GetData(player)
     if data then Public.SyncAll(player, data :: any) end
   end)
-  Drinks.OnChanged(Local.onDrinksChanged)
+  Drinks.OnChanged(Local.onBuffsChanged)
+  Accessories.OnChanged(Local.onBuffsChanged)
 end
 
--- O drink de sorte muda as chances mostradas no Profile
-function Local.onDrinksChanged(player: Player)
+-- Drinks e acessórios de sorte mudam as chances mostradas no Profile
+function Local.onBuffsChanged(player: Player)
   local data = DataStoreManager.GetData(player)
   if data then Local.publishLuck(player, Local.getState(data :: any, "ShootLuck").Level) end
 end
@@ -116,7 +118,8 @@ function Local.publishLuck(player: Player, level: number)
   player:SetAttribute("PaidRandomRestricted", Monetization.IsPaidRandomRestricted(player))
   player:SetAttribute("LuckLevel", level)
   player:SetAttribute("LuckPassMultiplier", Monetization.GetMultiplier(player, "LuckMultiplier"))
-  player:SetAttribute("Luck", Monetization.GetLuck(player, Local.calculateBuff("ShootLuck", level)))
+  player:SetAttribute("Luck", Monetization.GetLuck(player, Local.calculateBuff("ShootLuck", level)
+    * Accessories.GetMultiplier(player, "Luck")))
   -- Efeitos dos passes, mostrados no Profile
   player:SetAttribute("PassShootMultiplier", Monetization.GetMultiplier(player, "ShootMultiplier"))
   player:SetAttribute("PassBallMultiplier", Monetization.GetMultiplier(player, "BallAmountMultiplier"))

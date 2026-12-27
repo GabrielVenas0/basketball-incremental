@@ -34,6 +34,9 @@
       },
       "Services": {
         "$className": "Folder",
+        "Accessories": {
+          "$path": "src/Systems/Accessories/Server.luau"
+        },
         "Currency": {
           "$path": "src/Systems/Currency/Server.luau"
         },
@@ -71,6 +74,9 @@
         },
         "Controllers": {
           "$className": "Folder",
+          "Accessories": {
+            "$path": "src/Systems/Accessories/Client.luau"
+          },
           "Drinks": {
             "$path": "src/Systems/Drinks/Client.luau"
           },

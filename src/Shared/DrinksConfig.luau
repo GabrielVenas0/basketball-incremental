@@ -24,12 +24,12 @@ Public.DURATION = 600 -- segundos por lata
 local ORANGE, GREEN, PURPLE = Color3.fromRGB(230, 120, 30), Color3.fromRGB(34, 150, 80), Color3.fromRGB(125, 65, 200)
 
 Public.Drinks = {
-  ShootDrink1 = { Buff = "Shoot", Tier = 1, Multiplier = 2, DisplayName = "Shoot Energy I", Color = ORANGE, Icon = "" },
-  ShootDrink2 = { Buff = "Shoot", Tier = 2, Multiplier = 3, DisplayName = "Shoot Energy II", Color = ORANGE, Icon = "" },
-  LuckDrink1 = { Buff = "Luck", Tier = 1, Multiplier = 2, DisplayName = "Luck Energy I", Color = GREEN, Icon = "" },
-  LuckDrink2 = { Buff = "Luck", Tier = 2, Multiplier = 3, DisplayName = "Luck Energy II", Color = GREEN, Icon = "" },
-  RebirthDrink1 = { Buff = "Rebirth", Tier = 1, Multiplier = 2, DisplayName = "Rebirth Energy I", Color = PURPLE, Icon = "" },
-  RebirthDrink2 = { Buff = "Rebirth", Tier = 2, Multiplier = 3, DisplayName = "Rebirth Energy II", Color = PURPLE, Icon = "" },
+  ShootDrink1 = { Buff = "Shoot", Tier = 1, Multiplier = 2, DisplayName = "Shoot Energy I", Color = ORANGE, Icon = "rbxassetid://133413741777953" },
+  ShootDrink2 = { Buff = "Shoot", Tier = 2, Multiplier = 3, DisplayName = "Shoot Energy II", Color = ORANGE, Icon = "rbxassetid://102009368428873" },
+  LuckDrink1 = { Buff = "Luck", Tier = 1, Multiplier = 2, DisplayName = "Luck Energy I", Color = GREEN, Icon = "rbxassetid://82484214294957" },
+  LuckDrink2 = { Buff = "Luck", Tier = 2, Multiplier = 3, DisplayName = "Luck Energy II", Color = GREEN, Icon = "rbxassetid://74277986223055" },
+  RebirthDrink1 = { Buff = "Rebirth", Tier = 1, Multiplier = 2, DisplayName = "Rebirth Energy I", Color = PURPLE, Icon = "rbxassetid://133401707551396" },
+  RebirthDrink2 = { Buff = "Rebirth", Tier = 2, Multiplier = 3, DisplayName = "Rebirth Energy II", Color = PURPLE, Icon = "rbxassetid://74426594043936" },
 } :: { [string]: Drink }
 
 Public.Buffs = { "Shoot", "Luck", "Rebirth" } :: { Buff }

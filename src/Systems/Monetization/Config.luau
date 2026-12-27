@@ -100,7 +100,7 @@ local GamePasses: { [string]: GamePassDef } = {
   },
   -- 1299 R$. Item aleatório pago, por causa do drink de sorte: coloque as chances na descrição
   DrinksBundle = {
-    Id = 0,
+    Id = 2133853132,
     Price = 1299,
     DisplayName = "Drinks Bundle",
     Rewards = { ShootDrink2 = 999, LuckDrink2 = 999, RebirthDrink2 = 999 },
@@ -129,14 +129,14 @@ local DevProducts: { [string]: DevProductDef } = {
   -- 999 R$
   RebirthPack4 = { Id = 0, DisplayName = "1K Rebirths", Rewards = { Rebirths = 1000 } },
 
-  -- Energy Drinks, 3 latas por compra. Preços propostos: 25, 59, 39, 79, 59 e 129 R$.
+  -- Energy Drinks, 3 latas por compra. Preços: 29, 59, 39, 79, 59 e 139 R$.
   -- Os de sorte são item aleatório pago: o jogo mostra o painel de chances antes da compra
-  ShootDrink1Pack = { Id = 0, DisplayName = "3x Shoot Energy I", Rewards = { ShootDrink1 = 3 } },
-  ShootDrink2Pack = { Id = 0, DisplayName = "3x Shoot Energy II", Rewards = { ShootDrink2 = 3 } },
-  LuckDrink1Pack = { Id = 0, DisplayName = "3x Luck Energy I", Rewards = { LuckDrink1 = 3 } },
-  LuckDrink2Pack = { Id = 0, DisplayName = "3x Luck Energy II", Rewards = { LuckDrink2 = 3 } },
-  RebirthDrink1Pack = { Id = 0, DisplayName = "3x Rebirth Energy I", Rewards = { RebirthDrink1 = 3 } },
-  RebirthDrink2Pack = { Id = 0, DisplayName = "3x Rebirth Energy II", Rewards = { RebirthDrink2 = 3 } },
+  ShootDrink1Pack = { Id = 3753295804, DisplayName = "3x Shoot Energy I", Rewards = { ShootDrink1 = 3 } },
+  ShootDrink2Pack = { Id = 3753295917, DisplayName = "3x Shoot Energy II", Rewards = { ShootDrink2 = 3 } },
+  LuckDrink1Pack = { Id = 3753296153, DisplayName = "3x Luck Energy I", Rewards = { LuckDrink1 = 3 } },
+  LuckDrink2Pack = { Id = 3753296315, DisplayName = "3x Luck Energy II", Rewards = { LuckDrink2 = 3 } },
+  RebirthDrink1Pack = { Id = 3753296547, DisplayName = "3x Rebirth Energy I", Rewards = { RebirthDrink1 = 3 } },
+  RebirthDrink2Pack = { Id = 3753296722, DisplayName = "3x Rebirth Energy II", Rewards = { RebirthDrink2 = 3 } },
 }
 
 Public.GamePasses = GamePasses
