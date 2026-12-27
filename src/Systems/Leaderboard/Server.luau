@@ -41,6 +41,8 @@ function Public.Init()
   Players.PlayerRemoving:Connect(function(player)
     nextRequestAt[player] = nil
   end)
+  -- Começa a contar o tempo já no carregamento, sem esperar o próximo ciclo
+  DataStoreManager.OnLoaded(Local.countPlayTime)
   DataStoreManager.OnBeforeRelease(Local.onRelease)
   game:BindToClose(Local.onClose)
 end
@@ -48,9 +50,7 @@ end
 function Public.Start()
   task.spawn(function()
     while true do
-      for _, player in Players:GetPlayers() do
-        Local.countPlayTime(player)
-      end
+      DataStoreManager.ForEachLoaded("Leaderboard", Local.countPlayTime)
       task.wait(PLAYTIME_INTERVAL)
     end
   end)
@@ -69,10 +69,7 @@ function Public.Start()
   local round = 0
   while true do
     if round > 0 and round % REFRESHES_PER_SAVE == 0 then
-      for _, player in Players:GetPlayers() do
-        local data = DataStoreManager.GetData(player)
-        if data then Local.savePlayer(player, data) end
-      end
+      DataStoreManager.ForEachLoaded("Leaderboard", Local.savePlayer)
     end
     Local.refresh()
     round += 1

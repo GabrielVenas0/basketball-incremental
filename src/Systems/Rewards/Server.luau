@@ -40,10 +40,7 @@ function Public.Start()
     Local.onPlayerAdded(player)
   end
   while true do
-    for _, player in Players:GetPlayers() do
-      local data = DataStoreManager.GetData(player)
-      if data then Local.updateBestIncome(player, data) end
-    end
+    DataStoreManager.ForEachLoaded("Rewards", Local.updateBestIncome)
     task.wait(INCOME_INTERVAL)
   end
 end
