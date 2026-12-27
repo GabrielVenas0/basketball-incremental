@@ -71,9 +71,6 @@
         },
         "Controllers": {
           "$className": "Folder",
-          "Currency": {
-            "$path": "src/Systems/Currency/Client.luau"
-          },
           "Drinks": {
             "$path": "src/Systems/Drinks/Client.luau"
           },

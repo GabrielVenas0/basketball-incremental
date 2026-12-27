@@ -14,10 +14,10 @@ local ShootEvent = RemoteManager.GetEvent("ShootEvent")
 local ShootRejectedEvent = RemoteManager.GetEvent("ShootRejectedEvent")
 local player = Players.LocalPlayer
 
-local ball = Workspace:WaitForChild("Ball") :: BasePart
-local basket = Workspace:WaitForChild("Basket") :: BasePart
-
-local basketPos = basket.Position
+-- Procurados no Start: se faltarem no mapa, os outros controllers carregam mesmo assim
+local ball: BasePart
+local basketPos: Vector3
+local ready = false
 
 local Local = {}
 local Public = {}
@@ -31,6 +31,10 @@ function Public.Init()
 end
 
 function Public.Start()
+  ball = Workspace:WaitForChild("Ball") :: BasePart
+  basketPos = (Workspace:WaitForChild("Basket") :: BasePart).Position
+  ready = true
+
   UserInputService.InputBegan:Connect(function(input, gameProcessedEvent)
     if gameProcessedEvent then return end
 
@@ -63,6 +67,7 @@ end
 
 function Local.Shoot(playerPos: Vector3, balls: number, serverCooldown: number, rarity: string?, amount: number)
   cooldown = serverCooldown
+  if not ready then return end
 
   local _, flightTime = ShotConfig.GetFlightTimes(playerPos.Y, basketPos.Y)
   Effects.Play(rarity, amount, flightTime)

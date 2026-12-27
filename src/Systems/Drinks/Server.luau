@@ -21,12 +21,6 @@ local changedCallbacks: { (Player) -> () } = {}
 local Local = {}
 local Public = {}
 
--- O Monetization troca por IsPaidRandomRestricted (ele já depende deste serviço).
--- Onde itens aleatórios pagos são restritos, sorte não tem efeito
-Public.IsLuckRestricted = function(_player: Player): boolean
-  return true
-end
-
 function Public.Init()
   DrinksEvent.OnServerEvent:Connect(Local.onRequest)
   Players.PlayerRemoving:Connect(function(player)
@@ -40,10 +34,11 @@ function Public.Start()
   while true do
     task.wait(TICK)
     local now = os.clock()
-    for _, player in Players:GetPlayers() do
-      Local.tick(player, now - last)
-    end
+    local elapsed = now - last
     last = now
+    DataStoreManager.ForEachLoaded("Drinks", function(player, data)
+      Local.tick(player, data, elapsed)
+    end)
   end
 end
 
@@ -61,12 +56,6 @@ end
 function Public.Give(player: Player, name: string, count: number)
   local data = DataStoreManager.GetData(player)
   if not data then return end
-
-  local drink = DrinksConfig.Drinks[name]
-  if drink.Buff == "Luck" and Public.IsLuckRestricted(player) then
-    -- Não serviria para nada nesta conta: entrega o de Shoot do mesmo tier
-    name = "ShootDrink" .. drink.Tier
-  end
 
   local owned = data.Drinks.Owned
   owned[name] = (owned[name] or 0) + count
@@ -91,7 +80,6 @@ end
 function Local.use(player: Player, data: any, name: any)
   local drink = if type(name) == "string" then DrinksConfig.Drinks[name] else nil
   if not drink then return end
-  if drink.Buff == "Luck" and Public.IsLuckRestricted(player) then return end
 
   local owned, active = data.Drinks.Owned, data.Drinks.Active
   local count = owned[name] or 0
@@ -103,10 +91,7 @@ function Local.use(player: Player, data: any, name: any)
 end
 
 -- Só o drink em vigor de cada buff gasta tempo
-function Local.tick(player: Player, elapsed: number)
-  local data = DataStoreManager.GetData(player)
-  if not data then return end
-
+function Local.tick(player: Player, data: any, elapsed: number)
   if not multipliers[player] then
     Local.refresh(player, data)
     Local.send(player, data)

@@ -22,6 +22,7 @@ local PlayerStore = ProfileStore.New(DATA_STORE_KEY,ProfileConfig.DEFAULT_PLAYER
 local Local = {}
 local Public = {}
 
+local loadedCallbacks: { (Player) -> () } = {}
 local releaseCallbacks: { (Player) -> () } = {}
 
 -- Jogadores com o perfil sendo carregado
@@ -112,6 +113,11 @@ function Local.LoadProfile(player: Player)
     player:SetAttribute(name, (profile.Data.Settings :: any)[name])
   end
 
+  for _, callback in loadedCallbacks do
+    local success, err = pcall(callback, player)
+    if not success then warn("Erro depois de carregar o perfil: " .. tostring(err)) end
+  end
+
   if RunService:IsStudio() then
     print(Profiles[player].Data)
   end
@@ -146,14 +152,15 @@ function Local.RemoveObsoleteFields(data: any)
   end
 end
 
--- Um upgrade cujo nível máximo diminuiu não pode continuar acima dele nos perfis antigos
+-- O nível máximo pode ter mudado desde o último salvamento: corta o que passou dele e recalcula Maxed,
+-- para liberar de novo a compra quando o máximo aumenta
 function Local.ClampUpgradeLevels(data: any)
   for _, upgrades in { data.Upgrades, data.RebirthUpgrades } do
     for name, state in upgrades do
       local config = UpgradeConfig[name]
-      if config and state.Level >= config.MaxLevel then
-        state.Level = config.MaxLevel
-        state.Maxed = true
+      if config then
+        state.Level = math.min(state.Level, config.MaxLevel)
+        state.Maxed = state.Level >= config.MaxLevel
       end
     end
   end
@@ -163,6 +170,23 @@ function Local.RemoveProfile(player: Player)
   local profile = Profiles[player]
   if profile then
     profile:EndSession()
+  end
+end
+
+-- Chamado assim que o perfil fica disponível. O callback não pode usar yield
+function Public.OnLoaded(callback: (Player) -> ())
+  table.insert(loadedCallbacks, callback)
+end
+
+-- Chama `callback` para cada jogador com perfil carregado. O erro de um jogador vira um aviso e não
+-- interrompe os outros, nem o loop de quem chamou
+function Public.ForEachLoaded(label: string, callback: (Player, any) -> ())
+  for _, player in Players:GetPlayers() do
+    local data = Public.GetData(player)
+    if data then
+      local success, err = pcall(callback, player, data)
+      if not success then warn(`{label}: erro com {player.Name}: {tostring(err)}`) end
+    end
   end
 end
 

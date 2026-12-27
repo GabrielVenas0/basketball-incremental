@@ -21,6 +21,8 @@ local SYNC_COOLDOWN = 1
 local MAX_RECEIPTS = 100 -- últimos PurchaseId guardados no perfil
 local RECEIPT_DATA_TIMEOUT = 10
 local LOOKUP_ATTEMPTS = 3
+local CONFIRM_ATTEMPTS = 15 -- com a espera abaixo, cerca de 11 minutos
+local CONFIRM_MAX_DELAY = 60
 local SAVE_CONFIRM_TIMEOUT = 10
 local RETRY_FIRST_DELAY = 15
 local RETRY_MAX_DELAY = 300
@@ -31,6 +33,8 @@ local productNameById: { [number]: string } = {}
 
 local owned: { [Player]: { [string]: boolean } } = {}
 local paidRandomRestricted: { [Player]: boolean } = {}
+-- true quando a política respondeu de verdade (sem resposta, a conta só é tratada como restrita)
+local policyKnown: { [Player]: boolean } = {}
 -- true quando a posse dos passes e a política já foram consultadas
 local ready: { [Player]: boolean } = {}
 local nextPromptAt: { [Player]: number } = {}
@@ -43,7 +47,6 @@ local Local = {}
 local Public = {}
 
 function Public.Init()
-  Drinks.IsLuckRestricted = Public.IsPaidRandomRestricted
   Local.indexCatalog()
 
   Players.PlayerAdded:Connect(Local.onPlayerAdded)
@@ -72,11 +75,13 @@ function Public.IsPaidRandomRestricted(player: Player): boolean
   return paidRandomRestricted[player] ~= false
 end
 
--- Sorte efetiva do arremesso. Onde itens aleatórios pagos são restritos, vale sempre a sorte base:
--- o upgrade ShootLuck (comprável com Shoot vindo de Robux) e o passe não têm efeito
+-- Sorte efetiva do arremesso. Onde itens aleatórios pagos são restritos, o upgrade ShootLuck (comprável
+-- com Shoot vindo de Robux) e o passe não têm efeito. Os drinks de sorte valem: nessas contas eles não
+-- são vendidos, só ganhos de graça (Playtime e Daily), o que a política permite
 function Public.GetLuck(player: Player, upgradeLuck: number): number
-  if Public.IsPaidRandomRestricted(player) then return 1 end
-  return upgradeLuck * Public.GetMultiplier(player, "LuckMultiplier") * Drinks.GetMultiplier(player, "Luck")
+  local drink = Drinks.GetMultiplier(player, "Luck")
+  if Public.IsPaidRandomRestricted(player) then return drink end
+  return upgradeLuck * Public.GetMultiplier(player, "LuckMultiplier") * drink
 end
 
 -- Chamado quando a política ou a posse dos passes de um jogador muda
@@ -207,6 +212,7 @@ function Local.retryLookups(player: Player, needsPolicy: boolean, needsOwnership
       if not owned[player] then return end
       if ok then
         paidRandomRestricted[player] = restricted
+        policyKnown[player] = true
         needsPolicy = false
       end
     end
@@ -228,6 +234,7 @@ function Local.onPlayerAdded(player: Player)
   local restricted, policyOk = Local.fetchPaidRandomRestricted(player)
   if not owned[player] then return end
   paidRandomRestricted[player] = restricted
+  policyKnown[player] = policyOk
 
   local ownershipOk = Local.loadOwnership(player)
   if not owned[player] then return end
@@ -245,6 +252,7 @@ end
 function Local.onPlayerRemoving(player: Player)
   owned[player] = nil
   paidRandomRestricted[player] = nil
+  policyKnown[player] = nil
   ready[player] = nil
   nextPromptAt[player] = nil
   verifying[player] = nil
@@ -333,14 +341,15 @@ function Local.onPassPurchaseFinished(player: Player, passId: number, wasPurchas
   Local.grantRewards(player)
 end
 
--- A posse pode demorar alguns instantes para aparecer: tenta algumas vezes
+-- A posse pode demorar para aparecer: tenta com espera crescente, enquanto o jogador estiver no servidor
 function Local.confirmOwnership(player: Player, passId: number): boolean
-  for try = 1, LOOKUP_ATTEMPTS do
+  for try = 1, CONFIRM_ATTEMPTS do
     local ok, result = pcall(function()
       return MarketplaceService:UserOwnsGamePassAsync(player.UserId, passId)
     end)
     if ok and result then return true end
-    if try < LOOKUP_ATTEMPTS then task.wait(try * 2) end
+    if try < CONFIRM_ATTEMPTS then task.wait(math.min(2 ^ try, CONFIRM_MAX_DELAY)) end
+    if not owned[player] then return false end
   end
   return false
 end
@@ -356,9 +365,20 @@ function Local.waitForData(player: Player, timeout: number?)
   return DataStoreManager.GetData(player)
 end
 
+-- Drinks de sorte comprados só são entregues depois de a política responder
+function Local.needsPolicy(player: Player, itemName: string): boolean
+  return MonetizationConfig.GetLuckBoost(itemName) ~= nil and not policyKnown[player]
+end
+
 function Local.giveRewards(player: Player, rewards: MonetizationConfig.Rewards)
   for reward, amount in rewards do
-    if DrinksConfig.Drinks[reward] then
+    local drink = DrinksConfig.Drinks[reward]
+    if drink then
+      -- O jogo não vende sorte a contas restritas, mas a compra pode vir de fora dele:
+      -- entrega o drink de Shoot do mesmo tier
+      if drink.Buff == "Luck" and Public.IsPaidRandomRestricted(player) then
+        reward = "ShootDrink" .. drink.Tier
+      end
       Drinks.Give(player, reward, amount)
     else
       Currency.Add(player, reward, amount)
@@ -378,7 +398,8 @@ function Local.grantRewards(player: Player)
 
     local key = tostring(pass.Id)
     Local.countPassPrice(player, data, pass, playerOwned[name] == true)
-    if pass.Rewards and pass.Id ~= 0 and playerOwned[name] and not data.Monetization.GrantedPasses[key] then
+    if pass.Rewards and pass.Id ~= 0 and playerOwned[name] and not data.Monetization.GrantedPasses[key]
+      and not Local.needsPolicy(player, name) then
       -- Marca e paga sem yield no meio: duas chamadas ao mesmo tempo não pagam duas vezes
       data.Monetization.GrantedPasses[key] = true
       Local.giveRewards(player, pass.Rewards)
@@ -405,6 +426,16 @@ function Local.processReceipt(receipt: { [string]: any }): Enum.ProductPurchaseD
   local player = Players:GetPlayerByUserId(receipt.PlayerId)
   if not player then return Enum.ProductPurchaseDecision.NotProcessedYet end
 
+  -- Um recibo pendente pode chegar antes de a política responder
+  local productName = productNameById[receipt.ProductId]
+  local deadline = os.clock() + RECEIPT_DATA_TIMEOUT
+  while productName and Local.needsPolicy(player, productName) do
+    if os.clock() >= deadline or player.Parent ~= Players then
+      return Enum.ProductPurchaseDecision.NotProcessedYet
+    end
+    task.wait(0.2)
+  end
+
   local data = Local.waitForData(player, RECEIPT_DATA_TIMEOUT)
   if not data then return Enum.ProductPurchaseDecision.NotProcessedYet end
 
@@ -412,8 +443,7 @@ function Local.processReceipt(receipt: { [string]: any }): Enum.ProductPurchaseD
   local purchaseId = tostring(receipt.PurchaseId)
 
   if not table.find(receipts, purchaseId) then
-    local name = productNameById[receipt.ProductId]
-    local product = if name then MonetizationConfig.DevProducts[name] else nil
+    local product = if productName then MonetizationConfig.DevProducts[productName] else nil
     if not product then
       -- Não confirma: o Roblox tenta de novo, e nada se perde enquanto o catálogo não for corrigido
       warn(`Monetization: ProductId {tostring(receipt.ProductId)} fora do MonetizationConfig`)
