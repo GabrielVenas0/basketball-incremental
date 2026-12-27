@@ -82,6 +82,12 @@ Public.DEFAULT_PLAYER_DATA = {
     Active = {} :: { [string]: number } -- segundos restantes
   },
 
+  -- Acessórios (ver AccessoriesConfig)
+  Accessories = {
+    Owned = {} :: { [string]: number }, -- id -> quantidade
+    Equipped = {} :: { [string]: string } -- tipo -> id
+  },
+
   ShotCount = 0,
   WelcomeGiftGiven = false,
 

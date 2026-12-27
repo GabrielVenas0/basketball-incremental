@@ -10,6 +10,7 @@ local RemoteManager = require(ReplicatedStorage:WaitForChild("Remotes"):WaitForC
 local Currency = require(ServerScriptService.Services.Currency)
 local Monetization = require(ServerScriptService.Services.Monetization)
 local Drinks = require(ServerScriptService.Services.Drinks)
+local Accessories = require(ServerScriptService.Services.Accessories)
 local ShotConfig = require(ReplicatedStorage:WaitForChild("ShotConfig"))
 
 local ShootEvent = RemoteManager.GetEvent("ShootEvent")
@@ -73,13 +74,14 @@ function Local.Shoot(player: Player)
   local data = DataStoreManager.GetData(player)
   if not data then return end
 
-  local cooldown = ShotConfig.COOLDOWN / Local.getUpgradeValue(data, "ShootRate")
+  local cooldown = ShotConfig.COOLDOWN
+    / (Local.getUpgradeValue(data, "ShootRate") * Accessories.GetMultiplier(player, "Rate"))
   local balls = math.floor(Local.getUpgradeValue(data, "BasketAmount")
     * Monetization.GetMultiplier(player, "BallAmountMultiplier") + 1e-6)
   nextShotAt[player] = math.max(now, allowedAt) + cooldown
 
   -- Um sorteio por arremesso, não por bola
-  local luck = Monetization.GetLuck(player, Local.getUpgradeValue(data, "ShootLuck"))
+  local luck = Monetization.GetLuck(player, Local.getUpgradeValue(data, "ShootLuck") * Accessories.GetMultiplier(player, "Luck"))
   local rare = Local.rollRare(luck)
 
   -- Presente de boas-vindas: aparece como uma Lendária comum. Não substitui uma Mítica sorteada (fica para o próximo arremesso)
@@ -95,7 +97,7 @@ function Local.Shoot(player: Player)
   -- Shoot é sempre inteiro (a folga cobre o erro de ponto flutuante)
   local amount = math.floor(Local.getUpgradeValue(data, "ShootValue") * balls * multiplier
     * Local.getUpgradeValue(data, "ShootMultiplier") * Monetization.GetMultiplier(player, "ShootMultiplier")
-    * Drinks.GetMultiplier(player, "Shoot") + 1e-6)
+    * Drinks.GetMultiplier(player, "Shoot") * Accessories.GetMultiplier(player, "Shoot") + 1e-6)
 
   -- O servidor paga sozinho quando a bola chegaria na cesta
   local _, flightTime = ShotConfig.GetFlightTimes(playerPos.Y, target.Position.Y)
@@ -141,7 +143,8 @@ function Public.GetIncome(player: Player, data: any): number
     * Monetization.GetMultiplier(player, "BallAmountMultiplier") + 1e-6)
   return Local.getUpgradeValue(data, "ShootValue") * balls * Local.getUpgradeValue(data, "ShootMultiplier")
     * Monetization.GetMultiplier(player, "ShootMultiplier")
-    * Local.getUpgradeValue(data, "ShootRate") / ShotConfig.COOLDOWN
+    * Accessories.GetMultiplier(player, "Shoot")
+    * Local.getUpgradeValue(data, "ShootRate") * Accessories.GetMultiplier(player, "Rate") / ShotConfig.COOLDOWN
 end
 
 function Local.getUpgradeValue(data, name: string): number

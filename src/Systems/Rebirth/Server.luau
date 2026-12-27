@@ -8,6 +8,7 @@ local Currency = require(ServerScriptService.Services.Currency)
 local Shoot = require(ServerScriptService.Services.Shoot)
 local Upgrade = require(ServerScriptService.Services.Upgrade)
 local Drinks = require(ServerScriptService.Services.Drinks)
+local Accessories = require(ServerScriptService.Services.Accessories)
 local RebirthConfig = require(ReplicatedStorage:WaitForChild("RebirthConfig"))
 local RemoteManager = require(ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("RemoteManager"))
 
@@ -36,6 +37,7 @@ function Local.Rebirth(player: Player)
   local data = DataStoreManager.GetData(player)
   if not data then return end
   local multiplier = Upgrade.GetValue(data, "RebirthMultiplier") * Drinks.GetMultiplier(player, "Rebirth")
+    * Accessories.GetMultiplier(player, "Rebirth")
   if RebirthConfig.GetGain(data.leaderstats.Shoot, multiplier) < 1 then return end
 
   -- Bolas no ar são da rodada antiga: contam para este Rebirth e nenhuma paga depois do reset
