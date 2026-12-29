@@ -88,6 +88,17 @@ Public.DEFAULT_PLAYER_DATA = {
     Equipped = {} :: { [string]: string } -- tipo -> id
   },
 
+  -- Árvore, camadas e chefes. Não são zerados pelo Rebirth
+  UpgradeTree = {
+    Owned = {} :: { [string]: boolean } -- nós comprados, por nome (ver UpgradeTreeConfig)
+  },
+  Layers = {
+    Unlocked = 1 -- camada mais alta liberada (ver LayersConfig)
+  },
+  Bosses = {
+    Defeated = {} :: { [string]: boolean } -- por nome (ver BossesConfig)
+  },
+
   ShotCount = 0,
   WelcomeGiftGiven = false,
 

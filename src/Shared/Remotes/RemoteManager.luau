@@ -33,6 +33,15 @@ local REMOTE_EVENTS = {
 	-- Bolsas e acessórios
 	"AccessoriesEvent",
 
+	-- Árvore de upgrades
+	"UpgradeTreeEvent",
+
+	-- Camadas (trechos)
+	"LayersEvent",
+
+	-- Chefes
+	"BossesEvent",
+
 	-- Settings
 	"SettingsEvent"
 }

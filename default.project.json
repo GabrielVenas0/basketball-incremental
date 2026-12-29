@@ -25,6 +25,15 @@
         },
         "RewardsConfig": {
           "$path": "src/Systems/Rewards/Config.luau"
+        },
+        "UpgradeTreeConfig": {
+          "$path": "src/Systems/UpgradeTree/Config.luau"
+        },
+        "LayersConfig": {
+          "$path": "src/Systems/Layers/Config.luau"
+        },
+        "BossesConfig": {
+          "$path": "src/Systems/Bosses/Config.luau"
         }
       }
     },
@@ -37,6 +46,9 @@
         "Accessories": {
           "$path": "src/Systems/Accessories/Server.luau"
         },
+        "Bosses": {
+          "$path": "src/Systems/Bosses/Server.luau"
+        },
         "Currency": {
           "$path": "src/Systems/Currency/Server.luau"
         },
@@ -46,11 +58,17 @@
         "Drinks": {
           "$path": "src/Systems/Drinks/Server.luau"
         },
+        "Layers": {
+          "$path": "src/Systems/Layers/Server.luau"
+        },
         "Leaderboard": {
           "$path": "src/Systems/Leaderboard/Server.luau"
         },
         "Monetization": {
           "$path": "src/Systems/Monetization/Server.luau"
+        },
+        "Multipliers": {
+          "$path": "src/Systems/Multipliers/Server.luau"
         },
         "Rebirth": {
           "$path": "src/Systems/Rebirth/Server.luau"
@@ -63,6 +81,9 @@
         },
         "Upgrade": {
           "$path": "src/Systems/Upgrade/Server.luau"
+        },
+        "UpgradeTree": {
+          "$path": "src/Systems/UpgradeTree/Server.luau"
         }
       }
     },
@@ -77,11 +98,17 @@
           "Accessories": {
             "$path": "src/Systems/Accessories/Client.luau"
           },
+          "Bosses": {
+            "$path": "src/Systems/Bosses/Client.luau"
+          },
           "Drinks": {
             "$path": "src/Systems/Drinks/Client.luau"
           },
           "Effects": {
             "$path": "src/Systems/Effects/Client.luau"
+          },
+          "Layers": {
+            "$path": "src/Systems/Layers/Client.luau"
           },
           "Leaderboard": {
             "$path": "src/Systems/Leaderboard/Client.luau"
@@ -103,6 +130,9 @@
           },
           "Upgrade": {
             "$path": "src/Systems/Upgrade/Client.luau"
+          },
+          "UpgradeTree": {
+            "$path": "src/Systems/UpgradeTree/Client.luau"
           }
         }
       }
