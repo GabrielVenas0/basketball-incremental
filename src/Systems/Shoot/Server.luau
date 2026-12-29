@@ -12,6 +12,7 @@ local Monetization = require(ServerScriptService.Services.Monetization)
 local Drinks = require(ServerScriptService.Services.Drinks)
 local Accessories = require(ServerScriptService.Services.Accessories)
 local Multipliers = require(ServerScriptService.Services.Multipliers)
+local LayersConfig = require(ReplicatedStorage.Configs.LayersConfig)
 local ShotConfig = require(ReplicatedStorage:WaitForChild("ShotConfig"))
 
 local ShootEvent = RemoteManager.GetEvent("ShootEvent")
@@ -19,8 +20,6 @@ local RareAnnounceEvent = RemoteManager.GetEvent("RareAnnounceEvent")
 local ShootRejectedEvent = RemoteManager.GetEvent("ShootRejectedEvent")
 
 local BASKET_TIMEOUT = 15
--- Procurado no Start: se faltar no mapa, só o arremesso para, e os outros serviços carregam
-local basket: BasePart? = nil
 
 -- Folga para variação de latência, sem aumentar a taxa média de arremessos
 local JITTER_TOLERANCE = 0.1
@@ -28,6 +27,8 @@ local nextShotAt: { [Player]: number } = {}
 local random = Random.new()
 -- Pagamentos de bolas que ainda estão no ar
 local pending: { [Player]: { [{ amount: number }]: boolean } } = {}
+
+local scoredCallbacks: { (Player, number) -> () } = {}
 
 local Local = {}
 local Public = {}
@@ -41,27 +42,24 @@ function Public.Init()
 end
 
 function Public.Start()
-  basket = Workspace:WaitForChild("Basket", BASKET_TIMEOUT) :: BasePart?
-  if not basket then
-    warn('Shoot: falta a peça "Basket" no Workspace; os arremessos estão desligados')
+  if not Workspace:WaitForChild("Basket", BASKET_TIMEOUT) then
+    warn('Shoot: falta a peça "Basket" no Workspace; os arremessos da camada 1 estão desligados')
   end
 end
 
-function Local.onZone(player: Player): (boolean, Vector3)
+-- Camada em que o jogador está arremessando (nil fora das áreas) e a posição dele
+function Local.getSpot(player: Player): (number?, Vector3)
   local character = player.Character
-  if not character then return false, Vector3.zero end
+  if not character then return nil, Vector3.zero end
   
   local HumanoidRootPart = character:FindFirstChild("HumanoidRootPart") :: BasePart
-  if not HumanoidRootPart then return false, Vector3.zero end
+  if not HumanoidRootPart then return nil, Vector3.zero end
   local playerPos = HumanoidRootPart.Position
 
-  return ShotConfig.IsInShootZone(playerPos), playerPos
+  return ShotConfig.GetLayer(playerPos), playerPos
 end
 
 function Local.Shoot(player: Player)
-  local target = basket
-  if not target then return end
-
   local now = os.clock()
   local allowedAt = nextShotAt[player] or now
   if now < allowedAt - JITTER_TOLERANCE then
@@ -70,10 +68,14 @@ function Local.Shoot(player: Player)
     return
   end
 
-  local onZone, playerPos = Local.onZone(player)
-  if not onZone then return end
+  local layer, playerPos = Local.getSpot(player)
+  if not layer then return end
+  local target = ShotConfig.GetBasket(layer)
+  if not target then return end
   local data = DataStoreManager.GetData(player)
   if not data then return end
+  -- O portão é só visual: numa camada bloqueada, o arremesso não vale
+  if layer > data.Layers.Unlocked then return end
 
   local cooldown = ShotConfig.COOLDOWN
     / (Local.getUpgradeValue(data, "ShootRate") * Accessories.GetMultiplier(player, "Rate")
@@ -100,7 +102,7 @@ function Local.Shoot(player: Player)
   local amount = math.floor(Local.getUpgradeValue(data, "ShootValue") * balls * multiplier
     * Local.getUpgradeValue(data, "ShootMultiplier") * Monetization.GetMultiplier(player, "ShootMultiplier")
     * Drinks.GetMultiplier(player, "Shoot") * Accessories.GetMultiplier(player, "Shoot")
-    * Multipliers.Get(player, "Shoot") + 1e-6)
+    * Multipliers.Get(player, "Shoot") * LayersConfig.Layers[layer].ShootMultiplier + 1e-6)
 
   -- O servidor paga sozinho quando a bola chegaria na cesta
   local _, flightTime = ShotConfig.GetFlightTimes(playerPos.Y, target.Position.Y)
@@ -126,6 +128,14 @@ function Local.pay(player: Player, payment: { amount: number })
 
   payments[payment] = nil
   Currency.Add(player, "Shoot", payment.amount)
+  for _, callback in scoredCallbacks do
+    callback(player, payment.amount)
+  end
+end
+
+-- Chamado a cada arremesso pago, com o Shoot ganho. O callback não pode usar yield
+function Public.OnScored(callback: (Player, number) -> ())
+  table.insert(scoredCallbacks, callback)
 end
 
 function Local.payPending(player: Player)
@@ -140,7 +150,7 @@ function Public.PayPending(player: Player)
   Local.payPending(player)
 end
 
--- Shoot por segundo clicando sem parar, sem contar cestas raras nem buffs temporários
+-- Shoot por segundo clicando sem parar, sem contar cestas raras, buffs temporários nem a camada
 function Public.GetIncome(player: Player, data: any): number
   local balls = math.floor(Local.getUpgradeValue(data, "BasketAmount")
     * Monetization.GetMultiplier(player, "BallAmountMultiplier") + 1e-6)

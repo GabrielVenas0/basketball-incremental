@@ -12,7 +12,7 @@ local FormatNumber = require(ReplicatedStorage:WaitForChild("FormatNumber"))
 local RareAnnounceEvent = RemoteManager.GetEvent("RareAnnounceEvent")
 
 local player = Players.LocalPlayer
-local basket: BasePart? = nil -- procurado no Start, para não travar os outros controllers
+local basket: BasePart? = nil -- a cesta do último arremesso
 
 -- `size` é o tamanho do número; `particles`, `ring` e `shake` definem a força do impacto no aro
 local NORMAL_STYLE = { color = Color3.new(1, 1, 1), size = 30, particles = 8, ring = 0, shake = 0 }
@@ -47,14 +47,11 @@ function Public.Init()
   end)
 end
 
-function Public.Start()
-  basket = Workspace:WaitForChild("Basket") :: BasePart
-end
-
--- Chamado em todo arremesso, no lançamento; `flightTime` é quando a bola chega no aro
-function Public.Play(rarity: string?, amount: number, flightTime: number)
+-- Chamado em todo arremesso, no lançamento; `flightTime` é quando a bola chega no aro de `target`
+function Public.Play(rarity: string?, amount: number, flightTime: number, target: BasePart)
+  basket = target
   local style: any = if rarity then STYLES[rarity] else NORMAL_STYLE
-  if not style or not basket then return end
+  if not style then return end
 
   task.delay(flightTime, function()
     if rarity and not style.inTotal then

@@ -44,10 +44,18 @@ function ShotConfig.GetFlightTimes(startY: number, basketY: number): (number, nu
   return riseTime, riseTime + descentTime
 end
 
--- A área de arremesso pode ter várias partes: todo BasePart chamado "ShootZone" no Workspace.
--- Cada uma vale como uma caixa, mesmo que esteja girada
-function ShotConfig.IsInShootZone(position: Vector3): boolean
-  for _, part in workspace:GetChildren() do
+local function getLayerModels(): { [number]: Instance }
+  local models = {}
+  local map = workspace:FindFirstChild("Map")
+  for _, child in if map then map:GetChildren() else {} do
+    local layer = child:GetAttribute("Layer")
+    if child:IsA("Model") and type(layer) == "number" then models[layer] = child end
+  end
+  return models
+end
+
+local function isInZone(parent: Instance, position: Vector3): boolean
+  for _, part in parent:GetChildren() do
     if part.Name == "ShootZone" and part:IsA("BasePart") then
       local offset = part.CFrame:PointToObjectSpace(position)
       local half = part.Size / 2
@@ -57,6 +65,24 @@ function ShotConfig.IsInShootZone(position: Vector3): boolean
     end
   end
   return false
+end
+
+-- Camada (trecho) da área de arremesso em que a posição está, ou nil fora de todas.
+-- Camada 1: todo BasePart "ShootZone" direto no Workspace. Da 2 em diante: os que estão no Model da camada, em
+-- Workspace.Map, com o atributo "Layer". Cada parte vale como uma caixa, mesmo que esteja girada
+function ShotConfig.GetLayer(position: Vector3): number?
+  if isInZone(workspace, position) then return 1 end
+  for layer, model in getLayerModels() do
+    if isInZone(model, position) then return layer end
+  end
+  return nil
+end
+
+-- A cesta de uma camada (nil se faltar no mapa ou, no cliente, se ainda não carregou)
+function ShotConfig.GetBasket(layer: number): BasePart?
+  local parent: Instance? = if layer == 1 then workspace else getLayerModels()[layer]
+  local basket = parent and parent:FindFirstChild("Basket")
+  return if basket and basket:IsA("BasePart") then basket else nil
 end
 
 return ShotConfig

@@ -8,8 +8,8 @@ local DataStoreManager = require(Services.DataStoreManager)
 local LayersConfig = require(ReplicatedStorage:WaitForChild("Configs"):WaitForChild("LayersConfig"))
 local RemoteManager = require(ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("RemoteManager"))
 
--- Esqueleto: faltam o bloqueio do trecho 2, a cesta e as máquinas. Bônus permanentes de uma camada entram por
--- Multipliers.Set(player, "Layers", ...)
+-- Guarda a camada liberada. O bloqueio do arremesso fica em Shoot, e o portão, no cliente. Faltam as máquinas;
+-- bônus permanentes de uma camada entram por Multipliers.Set(player, "Layers", ...)
 -- Cliente -> servidor: ("Sync"). Servidor -> cliente: LayersConfig.State
 local LayersEvent = RemoteManager.GetEvent("LayersEvent")
 

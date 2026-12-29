@@ -16,7 +16,6 @@ local player = Players.LocalPlayer
 
 -- Procurados no Start: se faltarem no mapa, os outros controllers carregam mesmo assim
 local ball: BasePart
-local basketPos: Vector3
 local ready = false
 
 local Local = {}
@@ -24,6 +23,7 @@ local Public = {}
 
 local cooldown = ShotConfig.COOLDOWN
 local nextShotAt = 0
+local AUTO_SHOOT_INTERVAL = 0.05 -- só a frequência da checagem; quem limita o ritmo é o cooldown
 
 function Public.Init()
   ShootEvent.OnClientEvent:Connect(Local.Shoot)
@@ -32,20 +32,29 @@ end
 
 function Public.Start()
   ball = Workspace:WaitForChild("Ball") :: BasePart
-  basketPos = (Workspace:WaitForChild("Basket") :: BasePart).Position
+  Workspace:WaitForChild("Basket")
   ready = true
 
   UserInputService.InputBegan:Connect(function(input, gameProcessedEvent)
     if gameProcessedEvent then return end
 
     if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-      if os.clock() >= nextShotAt and Local.onZone(player) then
-        nextShotAt = os.clock() + cooldown
-        ShootEvent:FireServer()
-      end
+      Local.tryShoot()
     end
   end)
-end 
+
+  -- Auto Shoot: o servidor escreve o atributo quando o nó da UpgradeTree é comprado
+  while true do
+    if player:GetAttribute("AutoShootUnlocked") == true then Local.tryShoot() end
+    task.wait(AUTO_SHOOT_INTERVAL)
+  end
+end
+
+function Local.tryShoot()
+  if os.clock() < nextShotAt or not Local.onZone(player) then return end
+  nextShotAt = os.clock() + cooldown
+  ShootEvent:FireServer()
+end
 
 function Local.onZone(player: Player): boolean
   local character = player.Character
@@ -56,7 +65,7 @@ function Local.onZone(player: Player): boolean
 
   local playerPos = HumanoidRootPart.Position
 
-  return ShotConfig.IsInShootZone(playerPos)
+  return ShotConfig.GetLayer(playerPos) ~= nil
 end
 
 -- O servidor recusou o arremesso por estar cedo: alinha o cooldown local com o dele
@@ -68,9 +77,12 @@ end
 function Local.Shoot(playerPos: Vector3, balls: number, serverCooldown: number, rarity: string?, amount: number)
   cooldown = serverCooldown
   if not ready then return end
+  local basket = ShotConfig.GetBasket(ShotConfig.GetLayer(playerPos) or 1)
+  if not basket then return end
+  local basketPos = basket.Position
 
   local _, flightTime = ShotConfig.GetFlightTimes(playerPos.Y, basketPos.Y)
-  Effects.Play(rarity, amount, flightTime)
+  Effects.Play(rarity, amount, flightTime, basket)
 
   local toBasket = Vector3.new(basketPos.X - playerPos.X, 0, basketPos.Z - playerPos.Z)
   local forward = if toBasket.Magnitude > 0 then toBasket.Unit else Vector3.zAxis
@@ -81,7 +93,7 @@ function Local.Shoot(playerPos: Vector3, balls: number, serverCooldown: number, 
   local visible = math.min(balls, perShot)
   for i = 1, visible do
     local path = BallPath.Plan(i, visible)
-    task.delay(path.delay, Local.launchBall, playerPos, side, path, flightTime, rarity ~= nil and rarity ~= "Perfeita")
+    task.delay(path.delay, Local.launchBall, playerPos, basketPos, side, path, flightTime, rarity ~= nil and rarity ~= "Perfeita")
   end
 end
 
@@ -107,7 +119,9 @@ function Local.styleTrail(b: BasePart, rare: boolean)
   end
 end
 
-function Local.launchBall(startPos: Vector3, side: Vector3, path: BallPath.Ball, flightTime: number, rare: boolean)
+function Local.launchBall(
+  startPos: Vector3, basketPos: Vector3, side: Vector3, path: BallPath.Ball, flightTime: number, rare: boolean
+)
   if ballsInAir >= BallPath.MAX_VISIBLE then return end
   ballsInAir += 1
 
