@@ -22,8 +22,9 @@ Public.ARENA_TAG = "Boss_Arena"
 Public.ARENA_RANGE = 24 -- distância máxima do centro da arena para desafiar
 
 Public.Bosses = {
-  -- Score provisório: um jogador casual ganha perto disso em 60 s depois de uns 45 min de jogo
-  Boss1 = { DisplayName = "Street Boss", Duration = 60, Score = 1_500_000, UnlocksLayer = 2 },
+  -- Score conferido com tools/simulate_economy.py; validar com jogadores. A renda da camada 1 quase para de
+  -- crescer perto de 30 milhões por minuto: acima disso, o jogador fica preso no chefe por horas
+  Boss1 = { DisplayName = "Street Boss", Duration = 60, Score = 15_000_000, UnlocksLayer = 2 },
 } :: { [string]: Boss }
 
 return Public

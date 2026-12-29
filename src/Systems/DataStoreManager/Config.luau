@@ -53,6 +53,7 @@ Public.DEFAULT_PLAYER_DATA = {
     ScreenShakeEnabled = true,
     AnnouncementsEnabled = true,
     FewerBalls = false,
+    AutoShootEnabled = true,
     SfxVolume = 1
   },
 
@@ -93,7 +94,8 @@ Public.DEFAULT_PLAYER_DATA = {
     Owned = {} :: { [string]: boolean } -- nós comprados, por nome (ver UpgradeTreeConfig)
   },
   Layers = {
-    Unlocked = 1 -- camada mais alta liberada (ver LayersConfig)
+    Unlocked = 1, -- camada mais alta liberada (ver LayersConfig)
+    Machines = {} :: { [string]: boolean } -- máquinas compradas, por nome
   },
   Bosses = {
     Defeated = {} :: { [string]: boolean } -- por nome (ver BossesConfig)

@@ -43,9 +43,12 @@ function Public.Start()
     end
   end)
 
-  -- Auto Shoot: o servidor escreve o atributo quando o nó da UpgradeTree é comprado
+  -- Auto Shoot: o servidor escreve AutoShootUnlocked quando o nó da UpgradeTree é comprado; o jogador pode
+  -- desligar em Settings
   while true do
-    if player:GetAttribute("AutoShootUnlocked") == true then Local.tryShoot() end
+    if player:GetAttribute("AutoShootUnlocked") == true and player:GetAttribute("AutoShootEnabled") ~= false then
+      Local.tryShoot()
+    end
     task.wait(AUTO_SHOOT_INTERVAL)
   end
 end
@@ -95,6 +98,15 @@ function Local.Shoot(playerPos: Vector3, balls: number, serverCooldown: number, 
     local path = BallPath.Plan(i, visible)
     task.delay(path.delay, Local.launchBall, playerPos, basketPos, side, path, flightTime, rarity ~= nil and rarity ~= "Perfeita")
   end
+end
+
+-- Bola só de efeito, sem pagamento: usada pelas máquinas de arremesso
+function Public.LaunchBall(startPos: Vector3, basket: BasePart)
+  if not ready then return end
+  local basketPos = basket.Position
+  local _, flightTime = ShotConfig.GetFlightTimes(startPos.Y, basketPos.Y)
+  local side = (basketPos - startPos).Unit:Cross(Vector3.yAxis).Unit
+  Local.launchBall(startPos, basketPos, side, BallPath.Plan(1, 1), flightTime, false)
 end
 
 local SPIN = 9 -- radianos por segundo, para trás

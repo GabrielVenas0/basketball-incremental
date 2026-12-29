@@ -19,7 +19,7 @@ local Public = {}
 Public.PLATE_TAG = "UpgradeTree_Plate"
 Public.PLATE_RANGE = 16 -- distância máxima para comprar; o prompt aparece antes disso
 
--- Custos provisórios: faltam os valores do simulador de economia
+-- Custos conferidos com tools/simulate_economy.py; validar com jogadores
 Public.Nodes = {
   ShootBoost1 = {
     DisplayName = "Hot Hands", Effect = "+25% Shoot",
@@ -28,22 +28,22 @@ Public.Nodes = {
   },
   AutoShoot = {
     DisplayName = "Auto Shoot", Effect = "Shoots for you!",
-    Currency = "Shoot", Cost = 25_000, Requires = { "ShootBoost1" },
+    Currency = "Shoot", Cost = 50_000, Requires = { "ShootBoost1" },
     Unlocks = "AutoShoot",
   },
   RateBoost1 = {
     DisplayName = "Quick Release", Effect = "+10% Shoot Speed",
-    Currency = "Shoot", Cost = 150_000, Requires = { "AutoShoot" },
+    Currency = "Shoot", Cost = 1_000_000, Requires = { "AutoShoot" },
     Bonus = { Rate = 1.1 },
   },
   RebirthBoost1 = {
     DisplayName = "Fresh Start", Effect = "+25% Rebirths",
-    Currency = "Rebirths", Cost = 50, Requires = { "RateBoost1" },
+    Currency = "Rebirths", Cost = 1_000, Requires = { "RateBoost1" },
     Bonus = { Rebirth = 1.25 },
   },
   ShootBoost2 = {
     DisplayName = "On Fire", Effect = "+50% Shoot",
-    Currency = "Rebirths", Cost = 250, Requires = { "RebirthBoost1" },
+    Currency = "Rebirths", Cost = 10_000, Requires = { "RebirthBoost1" },
     Bonus = { Shoot = 1.5 },
   },
 } :: { [string]: Node }

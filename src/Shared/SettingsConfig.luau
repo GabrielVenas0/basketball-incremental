@@ -7,6 +7,7 @@ local Public: { [string]: boolean | number } = {
   ScreenShakeEnabled = true,
   AnnouncementsEnabled = true, -- aviso de cesta Mítica de outros jogadores
   FewerBalls = false,
+  AutoShootEnabled = true, -- só tem efeito depois de liberar o Auto Shoot na UpgradeTree
   SfxVolume = 1,
 }
 

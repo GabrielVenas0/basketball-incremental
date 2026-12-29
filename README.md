@@ -44,6 +44,9 @@ Um sistema novo começa como cópia de `src/Systems/_Template` e precisa de uma 
 | Passes e produtos | `src/Systems/Monetization/Config.luau` |
 | Playtime e Daily Rewards | `src/Systems/Rewards/Config.luau` |
 | Energy Drinks | `src/Shared/DrinksConfig.luau` |
+| Placas da UpgradeTree | `src/Systems/UpgradeTree/Config.luau` |
+| Camadas e máquinas de arremesso | `src/Systems/Layers/Config.luau` |
+| Chefes | `src/Systems/Bosses/Config.luau` |
 
 Comando para rodar o Simulador de economia: 
 
