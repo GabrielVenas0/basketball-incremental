@@ -97,6 +97,8 @@ function Local.Shoot(player: Player)
     data.WelcomeGiftGiven = true
   end
 
+  if rare then DataStoreManager.AddLifetime(player, "RareBaskets", 1) end
+
   local multiplier = if rare then rare.multiplier * Local.getUpgradeValue(data, "RareValue") else 1
   -- Shoot é sempre inteiro (a folga cobre o erro de ponto flutuante)
   local amount = math.floor(Local.getUpgradeValue(data, "ShootValue") * balls * multiplier
@@ -128,6 +130,7 @@ function Local.pay(player: Player, payment: { amount: number })
 
   payments[payment] = nil
   Currency.Add(player, "Shoot", payment.amount)
+  DataStoreManager.AddLifetime(player, "BasketShoot", payment.amount)
   for _, callback in scoredCallbacks do
     callback(player, payment.amount)
   end

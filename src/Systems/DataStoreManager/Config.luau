@@ -1,4 +1,7 @@
 --!strict
+-- Start: valor da estatística quando a quest começou
+export type SavedQuest = { Id: string, Goal: number, Start: number, Done: boolean, Claimed: boolean }
+
 local Public = {}
 
 Public.DEFAULT_PLAYER_DATA = {
@@ -61,7 +64,13 @@ Public.DEFAULT_PLAYER_DATA = {
   Lifetime = {
     TotalShoot = 0, -- todo Shoot recebido: cestas e pacotes comprados
     PlayTime = 0, -- segundos
-    RobuxSpent = 0
+    RobuxSpent = 0,
+    -- Contadores das quests do passe (ver BattlePassConfig)
+    BasketShoot = 0, -- Shoot só das cestas, sem pacotes nem recompensas
+    RareBaskets = 0, -- Perfeita ou mais rara
+    RebirthCount = 0, -- quantas vezes fez Rebirth
+    UpgradeLevels = 0, -- níveis de upgrade comprados
+    DrinksUsed = 0
   },
 
   -- Playtime e Daily Rewards (ver RewardsConfig). Os dias são contados em UTC desde 1970
@@ -99,6 +108,18 @@ Public.DEFAULT_PLAYER_DATA = {
   },
   Bosses = {
     Defeated = {} :: { [string]: boolean } -- por nome (ver BossesConfig)
+  },
+
+  -- Passe de batalha (ver BattlePassConfig)
+  BattlePass = {
+    XP = 0,
+    Claimed = { -- níveis resgatados em cada trilha
+      Free = {} :: { [string]: boolean },
+      Premium = {} :: { [string]: boolean }
+    },
+    -- Period: dia ou semana (UTC) a que as quests se referem
+    Daily = { Period = 0, Quests = {} :: { SavedQuest } },
+    Weekly = { Period = 0, Quests = {} :: { SavedQuest } }
   },
 
   ShotCount = 0,

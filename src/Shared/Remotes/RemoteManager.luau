@@ -42,6 +42,9 @@ local REMOTE_EVENTS = {
 	-- Chefes
 	"BossesEvent",
 
+	-- Passe de batalha
+	"BattlePassEvent",
+
 	-- Settings
 	"SettingsEvent"
 }

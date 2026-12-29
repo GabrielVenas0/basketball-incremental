@@ -1,13 +1,14 @@
 --!strict
 -- Bolsas e coleção de acessórios. O visual fica no Studio, em MainHUD.Modals:
---   BagsModal.Bags.<GymBag|ProBag>: Icon, Odds e Button
+--   BagsModal.Bags.<GymBag|ProBag>: Icon, Odds e Button (só aparece a bolsa do pedestal usado)
 --   BagsModal.Reveal: Icon, Title, Rarity, Bonus e Close (o resultado, por cima dos cards)
---   GearModal.Grid.<id>: Icon, Count e Stroke; GearModal.Info: detalhes do último tocado
--- A loja no mapa é Workspace.Map.BagShop, com um ProximityPrompt e o NPC
+--   InventoryModal.Pages.Gear (chamada de gearModal aqui): Grid.<id> com Icon, Count e Stroke, e
+--   Info com os detalhes do último tocado. As abas são do controller Inventory
+-- No mapa, cada bolsa tem um pedestal com a tag Bag_Pedestal (ver AccessoriesConfig)
 local Players = game:GetService("Players")
+local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
-local Workspace = game:GetService("Workspace")
 
 local AccessoriesConfig = require(ReplicatedStorage:WaitForChild("AccessoriesConfig"))
 local FormatNumber = require(ReplicatedStorage:WaitForChild("FormatNumber"))
@@ -19,7 +20,6 @@ local player = Players.LocalPlayer
 local GUI_TIMEOUT = 15
 local SHAKE_TIME = 0.9
 local REPLY_TIMEOUT = 3
-local IDLE_ANIMATION = "rbxassetid://507766388"
 local COLOR_OPEN = Color3.fromRGB(46, 185, 95)
 local COLOR_OFF = Color3.fromRGB(22, 28, 52)
 local COLOR_LINE = Color3.fromRGB(56, 70, 122)
@@ -52,18 +52,17 @@ function Public.Start()
   local hud = player:WaitForChild("PlayerGui"):WaitForChild("MainHUD")
   local modals = hud:WaitForChild("Modals")
   bagsModal = modals:WaitForChild("BagsModal", GUI_TIMEOUT)
-  gearModal = modals:WaitForChild("GearModal", GUI_TIMEOUT)
+  local inventory = modals:WaitForChild("InventoryModal", GUI_TIMEOUT)
+  gearModal = inventory and inventory:WaitForChild("Pages"):WaitForChild("Gear", GUI_TIMEOUT)
   if not (bagsModal and gearModal) then
-    warn("Accessories: falta BagsModal ou GearModal no MainHUD")
+    warn("Accessories: falta BagsModal ou InventoryModal.Pages.Gear no MainHUD")
     return
   end
 
-  local fitModal = (require :: any)(hud:WaitForChild("FitModal"))
-  fitModal(bagsModal)
-  fitModal(gearModal)
+  (require :: any)(hud:WaitForChild("FitModal"))(bagsModal)
   Local.bindBags()
   Local.bindGear()
-  task.spawn(Local.bindShop, hud:WaitForChild("OpenModal") :: BindableEvent)
+  Local.bindPedestals(hud:WaitForChild("OpenModal") :: BindableEvent)
 
   shoot = player:WaitForChild("leaderstats"):WaitForChild("Shoot") :: NumberValue
   assert(shoot).Changed:Connect(Local.renderBags)
@@ -219,25 +218,25 @@ function Local.render()
   Local.renderGear()
 end
 
--- Loja no mapa: o prompt abre o modal, e o NPC fica com a animação parada
-function Local.bindShop(openModal: BindableEvent)
-  local shop = Workspace:WaitForChild("Map"):WaitForChild("BagShop", GUI_TIMEOUT)
-  if not shop then
-    warn("Accessories: falta Workspace.Map.BagShop")
-    return
-  end
-
-  local prompt = shop:WaitForChild("Prompt"):WaitForChild("ProximityPrompt") :: ProximityPrompt
-  prompt.Triggered:Connect(function()
+-- Escutar o serviço, e não cada prompt, cobre pedestais que entram e saem pelo streaming
+function Local.bindPedestals(openModal: BindableEvent)
+  ProximityPromptService.PromptTriggered:Connect(function(prompt)
+    local pedestal = prompt:FindFirstAncestorWhichIsA("Model")
+    if not pedestal or not pedestal:HasTag(AccessoriesConfig.PEDESTAL_TAG) then return end
+    local bagName = pedestal:GetAttribute("Bag") :: any
+    if opening or not AccessoriesConfig.Bags[bagName] then return end
+    Local.showBag(bagName)
     openModal:Fire("BagsModal")
   end)
+end
 
-  local animator = shop:WaitForChild("NPC"):WaitForChild("Humanoid"):WaitForChild("Animator") :: Animator
-  local animation = Instance.new("Animation")
-  animation.AnimationId = IDLE_ANIMATION
-  local track = animator:LoadAnimation(animation)
-  track.Looped = true
-  track:Play()
+function Local.showBag(bagName: string)
+  local bag = AccessoriesConfig.Bags[bagName]
+  bagsModal.Header.Title.Text = bag.DisplayName
+  Local.setIcon(bagsModal.Header.Icon, bag.Icon)
+  for name in AccessoriesConfig.Bags do
+    bagsModal.Bags[name].Visible = name == bagName
+  end
 end
 
 return Public

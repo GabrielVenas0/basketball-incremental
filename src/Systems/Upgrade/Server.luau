@@ -87,6 +87,7 @@ function Public.BuyUpgrade(player: Player, UpgradeName: any, isBuyMax: any)
   if level == Upgrade.Level then return end
 
   Currency.Remove(player, currency, spent)
+  DataStoreManager.AddLifetime(player, "UpgradeLevels", level - Upgrade.Level)
   Upgrade.Level = level
   Upgrade.Maxed = level >= maxLevel
 

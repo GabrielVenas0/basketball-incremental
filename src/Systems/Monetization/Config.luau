@@ -98,6 +98,13 @@ local GamePasses: { [string]: GamePassDef } = {
     DisplayName = "Starter Pack",
     Rewards = { Shoot = 25000 },
   },
+  -- Trilha premium do passe de batalha (ver BattlePassConfig). Sem Effects: o sistema BattlePass consulta
+  -- Monetization.Owns. Preço provisório; falta criar no Creator Hub (ícone: assets/gamepasses/Battle Pass.png)
+  BattlePass = {
+    Id = 0,
+    Price = 199,
+    DisplayName = "Premium Battle Pass",
+  },
   -- 1299 R$. Item aleatório pago, por causa do drink de sorte: coloque as chances na descrição
   DrinksBundle = {
     Id = 2133853132,

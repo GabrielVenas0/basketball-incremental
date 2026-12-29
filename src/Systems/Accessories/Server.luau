@@ -1,13 +1,16 @@
 --!strict
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ServerScriptService = game:GetService("ServerScriptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local Services = ServerScriptService.Services
 local Currency = require(Services.Currency)
 local DataStoreManager = require(Services.DataStoreManager)
 local Monetization = require(Services.Monetization)
 local AccessoriesConfig = require(ReplicatedStorage:WaitForChild("AccessoriesConfig"))
+local FormatNumber = require(ReplicatedStorage:WaitForChild("FormatNumber"))
 local RemoteManager = require(ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("RemoteManager"))
 
 -- Cliente -> servidor: ("Sync"), ("Open", bolsa) ou ("Equip", id).
@@ -40,6 +43,40 @@ function Public.Init()
     nextOpenAt[player] = nil
     multipliers[player] = nil
   end)
+  CollectionService:GetInstanceAddedSignal(AccessoriesConfig.PEDESTAL_TAG):Connect(Local.setupPedestal)
+  for _, pedestal in CollectionService:GetTagged(AccessoriesConfig.PEDESTAL_TAG) do
+    Local.setupPedestal(pedestal)
+  end
+end
+
+-- Nome e preço do pedestal vêm da config, para não ficarem diferentes do cobrado
+function Local.setupPedestal(pedestal: Instance)
+  if not pedestal:IsDescendantOf(Workspace) then return end
+  local bag = AccessoriesConfig.Bags[pedestal:GetAttribute("Bag") :: any]
+  if not bag then
+    warn(`Accessories: {pedestal:GetFullName()} sem uma bolsa válida no atributo "Bag"`)
+    return
+  end
+  local prompt = pedestal:FindFirstChildWhichIsA("ProximityPrompt", true)
+  if prompt then prompt.ObjectText = bag.DisplayName end
+  local title = pedestal:FindFirstChild("BagTitle", true)
+  if title and title:IsA("TextLabel") then title.Text = bag.DisplayName end
+  local price = pedestal:FindFirstChild("BagPrice", true)
+  if price and price:IsA("TextLabel") then price.Text = `{FormatNumber(bag.Price)} {bag.Currency}` end
+end
+
+-- A bolsa só abre perto do pedestal dela: sem pedestal no mapa, ela não está à venda
+function Local.isNearPedestal(player: Player, bagName: string): boolean
+  local character = player.Character
+  local root = character and character:FindFirstChild("HumanoidRootPart")
+  if not root or not root:IsA("BasePart") then return false end
+  for _, pedestal in CollectionService:GetTagged(AccessoriesConfig.PEDESTAL_TAG) do
+    if pedestal:IsA("Model") and pedestal:IsDescendantOf(Workspace) and pedestal:GetAttribute("Bag") == bagName
+      and (pedestal:GetPivot().Position - root.Position).Magnitude <= AccessoriesConfig.PEDESTAL_RANGE then
+      return true
+    end
+  end
+  return false
 end
 
 -- Multiplicador do acessório em uso (1 sem nenhum)
@@ -75,6 +112,7 @@ end
 function Local.open(player: Player, data: any, bagName: any): string?
   local bag = if type(bagName) == "string" then AccessoriesConfig.Bags[bagName] else nil
   if not bag or Monetization.IsPaidRandomRestricted(player) then return nil end
+  if not Local.isNearPedestal(player, bagName) then return nil end
 
   local now = os.clock()
   if now < (nextOpenAt[player] or 0) then return nil end
@@ -85,9 +123,16 @@ function Local.open(player: Player, data: any, bagName: any): string?
   local slotName = AccessoriesConfig.SlotOrder[random:NextInteger(1, #AccessoriesConfig.SlotOrder)]
   local rarityIndex = Local.rollRarity(bag.Odds, random:NextNumber() * 100)
   local id = AccessoriesConfig.GetId(slotName, rarityIndex)
+  Local.add(player, data, id, 1)
+  return id
+end
+
+function Local.add(player: Player, data: any, id: string, count: number)
+  local slotName, rarityIndex = AccessoriesConfig.Parse(id)
+  if not slotName or not rarityIndex then return end
 
   local owned = data.Accessories.Owned
-  owned[id] = (owned[id] or 0) + 1
+  owned[id] = (owned[id] or 0) + count
 
   -- Um acessório melhor que o atual já entra em uso
   local _, equippedIndex = AccessoriesConfig.Parse(data.Accessories.Equipped[slotName])
@@ -95,7 +140,15 @@ function Local.open(player: Player, data: any, bagName: any): string?
     data.Accessories.Equipped[slotName] = id
     Local.refresh(player, data)
   end
-  return id
+end
+
+-- Entrega um acessório certo, sem sorteio
+function Public.Give(player: Player, id: string, count: number)
+  local data = DataStoreManager.GetData(player)
+  if not data then return end
+
+  Local.add(player, data, id, count)
+  Local.send(player, data)
 end
 
 -- `roll` vai de 0 a 100

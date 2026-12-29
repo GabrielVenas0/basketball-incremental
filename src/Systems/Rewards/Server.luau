@@ -4,6 +4,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Services = ServerScriptService.Services
+local Accessories = require(Services.Accessories)
 local Currency = require(Services.Currency)
 local DataStoreManager = require(Services.DataStoreManager)
 local Drinks = require(Services.Drinks)
@@ -114,7 +115,7 @@ function Local.claimPlaytime(player: Player, data: any, index: any)
 
   -- Marca e paga sem yield no meio
   claimed[key] = true
-  Local.pay(player, data, reward)
+  Public.Pay(player, data, reward)
 end
 
 function Local.claimDaily(player: Player, data: any, today: number)
@@ -125,7 +126,7 @@ function Local.claimDaily(player: Player, data: any, today: number)
   daily.Streak = day
   daily.LastDay = today
   local reward = RewardsConfig.Daily[day]
-  Local.pay(player, data, reward)
+  Public.Pay(player, data, reward)
 end
 
 -- O maior ganho já alcançado: o valor não cai logo depois de um Rebirth
@@ -133,17 +134,20 @@ function Local.updateBestIncome(player: Player, data: any)
   data.Rewards.BestIncome = math.max(data.Rewards.BestIncome, Shoot.GetIncome(player, data))
 end
 
-function Local.pay(player: Player, data: any, reward: RewardsConfig.Reward)
-  local amount = Local.getAmount(data, reward)
+-- Também usado pelo passe de batalha
+function Public.Pay(player: Player, data: any, reward: RewardsConfig.Reward)
+  local amount = Public.GetAmount(data, reward)
   if reward.Drink then
     Drinks.Give(player, reward.Drink, amount)
+  elseif reward.Accessory then
+    Accessories.Give(player, reward.Accessory, amount)
   elseif reward.Currency then
     Currency.Add(player, reward.Currency, amount)
   end
 end
 
-function Local.getAmount(data: any, reward: RewardsConfig.Reward): number
-  if reward.Drink then return reward.Count or 1 end
+function Public.GetAmount(data: any, reward: RewardsConfig.Reward): number
+  if reward.Drink or reward.Accessory then return reward.Count or 1 end
 
   local shoot = math.floor(data.Rewards.BestIncome * (reward.IncomeSeconds or 0))
   if reward.Currency == "Rebirths" then
@@ -156,7 +160,7 @@ function Local.getState(player: Player, data: any, today: number): RewardsConfig
   local function amounts(rewards: { RewardsConfig.Reward }): { number }
     local list = {}
     for index, reward in rewards do
-      list[index] = Local.getAmount(data, reward)
+      list[index] = Public.GetAmount(data, reward)
     end
     return list
   end

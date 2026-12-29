@@ -12,6 +12,8 @@ export type Reward = {
   -- ...ou latas de Energy Drink (nome no DrinksConfig)
   Drink: string?,
   Count: number?,
+  -- ...ou um acessório (id no AccessoriesConfig, ex.: Tape_Rare). Por enquanto, só no passe de batalha
+  Accessory: string?,
   Minutes: number?, -- só no Playtime: minutos na sessão para liberar
 }
 

@@ -18,6 +18,7 @@ local PlayerGui = player:WaitForChild("PlayerGui")
 local BOARD_NAMES = { "ShootUpgrades", "RebirthUpgrades" }
 local UPGRADE_BUTTON_TAG = "Upgrade_Button"
 local MISSING_CARD_DELAY = 15
+local COLOR_OFF = Color3.fromRGB(16, 20, 42) -- fundo do "Buy 1" sem saldo
 
 type UpgradeInfo = {
   Name: string,
@@ -34,6 +35,9 @@ type UpgradeInfo = {
 
 -- Último estado de cada upgrade, para redesenhar cards recriados
 local lastInfo: { [string]: UpgradeInfo } = {}
+-- Se o saldo dava para comprar no último desenho; evita redesenhar a cada cesta
+local lastAffordable: { [string]: boolean } = {}
+local shoot: NumberValue? = nil
 
 local Local = {}
 local Public = {}
@@ -51,6 +55,30 @@ function Public.Init()
   task.delay(MISSING_CARD_DELAY, Local.warnMissingCards)
 end
 
+-- O destaque dos botões depende do saldo; o leaderstats só existe depois do perfil carregar
+function Public.Start()
+  player:GetAttributeChangedSignal("Rebirths"):Connect(Local.refreshAffordable)
+  local value = player:WaitForChild("leaderstats"):WaitForChild("Shoot") :: NumberValue
+  shoot = value
+  value.Changed:Connect(Local.refreshAffordable)
+  Local.refreshAffordable()
+end
+
+function Local.canAfford(Upgrade: UpgradeInfo): boolean
+  local balance = if Upgrade.Currency == "Shoot"
+    then (if shoot then shoot.Value else 0)
+    else (player:GetAttribute(Upgrade.Currency) or 0) :: number
+  return balance >= Upgrade.Cost
+end
+
+function Local.refreshAffordable()
+  for UpgradeName, info in lastInfo do
+    if Local.canAfford(info) ~= lastAffordable[UpgradeName] then
+      Local.updateUpgradeUI(info)
+    end
+  end
+end
+
 function Local.bindButton(button: Instance)
   -- A tag também existe no original, dentro do StarterGui
   if not button:IsA("GuiButton") or not button:IsDescendantOf(PlayerGui) then return end
@@ -58,6 +86,8 @@ function Local.bindButton(button: Instance)
   local UpgradeName = card.Name
 
   button.MouseButton1Click:Connect(function()
+    local current = lastInfo[UpgradeName]
+    if not current or not Local.canAfford(current) then return end
     UpgradeEvent:FireServer(UpgradeName, button.Name ~= "Buy")
   end)
 
@@ -92,17 +122,29 @@ local function setText(frame: Instance, labelName: string, text: string)
   end
 end
 
-local function setButtons(frame: Instance, enabled: boolean)
+-- Só o "Buy 1" com saldo fica preenchido, com a cor da borda do próprio botão. Sem saldo, os dois apagam
+local function setButtons(frame: Instance, visible: boolean, affordable: boolean)
   for _, button in frame:GetChildren() do
-    if button:IsA("GuiButton") and button:HasTag(UPGRADE_BUTTON_TAG) then
-      button.Active = enabled
-      button.Visible = enabled
+    if button:IsA("TextButton") and button:HasTag(UPGRADE_BUTTON_TAG) then
+      button.Active = visible and affordable
+      button.AutoButtonColor = affordable
+      button.Visible = visible
+      button.TextTransparency = if affordable then 0 else 0.55
+      for _, stroke in button:GetChildren() do
+        if stroke:IsA("UIStroke") and stroke.ApplyStrokeMode == Enum.ApplyStrokeMode.Border then
+          stroke.Transparency = if affordable then 0 else 0.7
+          if button.Name == "Buy" then
+            button.BackgroundColor3 = if affordable then stroke.Color else COLOR_OFF
+          end
+        end
+      end
     end
   end
 end
 
 function Local.updateUpgradeUI(Upgrade: UpgradeInfo)
   lastInfo[Upgrade.Name] = Upgrade
+  lastAffordable[Upgrade.Name] = Local.canAfford(Upgrade)
   for _, card in Local.findCards(Upgrade.Name) do
     Local.renderCard(card, Upgrade)
   end
@@ -125,7 +167,7 @@ function Local.renderCard(frame: Instance, Upgrade: UpgradeInfo)
     setText(frame, "Level", "UNAVAILABLE")
     setText(frame, "Cost", "Not available for your account")
     setText(frame, "CurrentBuff", formatBuff(1, Upgrade.IsPercent))
-    setButtons(frame, false)
+    setButtons(frame, false, false)
     return
   end
 
@@ -133,12 +175,12 @@ function Local.renderCard(frame: Instance, Upgrade: UpgradeInfo)
     setText(frame, "Level", "MAXED")
     setText(frame, "Cost", "MAXED")
     setText(frame, "CurrentBuff", formatBuff(Upgrade.Buff, Upgrade.IsPercent))
-    setButtons(frame, false)
+    setButtons(frame, false, false)
     return
   end
 
   -- Depois de um Rebirth o upgrade deixa de estar no máximo: os botões voltam
-  setButtons(frame, true)
+  setButtons(frame, true, Local.canAfford(Upgrade))
 
   setText(frame, "Level", "Level: " .. tostring(Upgrade.Level) .. "/" .. tostring(Upgrade.MaxLevel))
   setText(frame, "Cost", "Cost: " .. FormatNumber(Upgrade.Cost) .. " " .. Upgrade.Currency)

@@ -54,6 +54,7 @@ function Local.Rebirth(player: Player)
   end
 
   Currency.Add(player, "Rebirths", gain)
+  DataStoreManager.AddLifetime(player, "RebirthCount", 1)
 
   Upgrade.SyncAll(player, data)
 end

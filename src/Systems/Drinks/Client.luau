@@ -1,6 +1,7 @@
 --!strict
 -- Inventário de Energy Drinks e buffs ativos no HUD, feitos no Studio em MainHUD:
---   Modals.DrinksModal.Cards.<nome do drink>: Icon, Count, Status e Button
+--   Modals.InventoryModal.Pages.Drinks (chamada de modal aqui): Cards.<nome do drink> com Icon, Count,
+--   Status e Button. As abas são do controller Inventory
 --   ActiveDrinks.<Shoot|Luck|Rebirth> (botão): Icon, Time e Info (Title e Effect)
 -- Cada Icon pode ter um Fallback, mostrado enquanto o drink não tem imagem
 local Players = game:GetService("Players")
@@ -37,14 +38,14 @@ end
 
 function Public.Start()
   local hud = player:WaitForChild("PlayerGui"):WaitForChild("MainHUD")
-  modal = hud:WaitForChild("Modals"):WaitForChild("DrinksModal", GUI_TIMEOUT)
+  local inventory = hud:WaitForChild("Modals"):WaitForChild("InventoryModal", GUI_TIMEOUT)
+  modal = inventory and inventory:WaitForChild("Pages"):WaitForChild("Drinks", GUI_TIMEOUT)
   activeFrame = hud:WaitForChild("ActiveDrinks", GUI_TIMEOUT)
   if not (modal and activeFrame) then
-    warn("Drinks: falta DrinksModal ou ActiveDrinks no MainHUD")
+    warn("Drinks: falta InventoryModal.Pages.Drinks ou ActiveDrinks no MainHUD")
     return
   end
 
-  (require :: any)(hud:WaitForChild("FitModal"))(modal)
   for _, buff in DrinksConfig.Buffs do
     Local.bindInfo(activeFrame[buff])
   end

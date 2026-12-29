@@ -87,6 +87,7 @@ function Local.use(player: Player, data: any, name: any)
 
   owned[name] = if count > 1 then count - 1 else nil
   active[name] = (active[name] or 0) + DrinksConfig.DURATION
+  DataStoreManager.AddLifetime(player, "DrinksUsed", 1)
   Local.refresh(player, data)
 end
 

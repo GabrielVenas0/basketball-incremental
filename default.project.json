@@ -34,6 +34,9 @@
         },
         "BossesConfig": {
           "$path": "src/Systems/Bosses/Config.luau"
+        },
+        "BattlePassConfig": {
+          "$path": "src/Systems/BattlePass/Config.luau"
         }
       }
     },
@@ -45,6 +48,9 @@
         "$className": "Folder",
         "Accessories": {
           "$path": "src/Systems/Accessories/Server.luau"
+        },
+        "BattlePass": {
+          "$path": "src/Systems/BattlePass/Server.luau"
         },
         "Bosses": {
           "$path": "src/Systems/Bosses/Server.luau"
@@ -98,6 +104,9 @@
           "Accessories": {
             "$path": "src/Systems/Accessories/Client.luau"
           },
+          "BattlePass": {
+            "$path": "src/Systems/BattlePass/Client.luau"
+          },
           "Bosses": {
             "$path": "src/Systems/Bosses/Client.luau"
           },
@@ -106,6 +115,9 @@
           },
           "Effects": {
             "$path": "src/Systems/Effects/Client.luau"
+          },
+          "Inventory": {
+            "$path": "src/Systems/Inventory/Client.luau"
           },
           "Layers": {
             "$path": "src/Systems/Layers/Client.luau"
