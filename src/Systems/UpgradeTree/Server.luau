@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Services = ServerScriptService.Services
+local Balls = require(Services.Balls)
 local Currency = require(Services.Currency)
 local DataStoreManager = require(Services.DataStoreManager)
 local Multipliers = require(Services.Multipliers)
@@ -61,6 +62,7 @@ function Local.buy(player: Player, data: any, nodeName: any)
   Currency.Remove(player, node.Currency, node.Cost)
   owned[nodeName] = true
   Local.refresh(player, data)
+  Balls.Refresh(player) -- o nó pode dar uma bola
 end
 
 -- Sem placa no mapa, o nó não está à venda

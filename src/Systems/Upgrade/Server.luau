@@ -7,6 +7,7 @@ local Currency = require(script.Parent.Currency)
 local Monetization = require(script.Parent.Monetization)
 local Drinks = require(script.Parent.Drinks)
 local Accessories = require(script.Parent.Accessories)
+local Balls = require(script.Parent.Balls)
 local DataStoreManager = require(ServerScriptService.Services.DataStoreManager)
 local UpgradeConfig = require(ReplicatedStorage:WaitForChild("Configs"):WaitForChild("UpgradeConfig"))
 local RemoteManager = require(ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("RemoteManager"))
@@ -45,9 +46,10 @@ function Public.Init()
   end)
   Drinks.OnChanged(Local.onBuffsChanged)
   Accessories.OnChanged(Local.onBuffsChanged)
+  Balls.OnChanged(Local.onBuffsChanged)
 end
 
--- Drinks e acessórios de sorte mudam as chances mostradas no Profile
+-- Drinks, acessórios e bolas de sorte mudam as chances mostradas no Profile
 function Local.onBuffsChanged(player: Player)
   local data = DataStoreManager.GetData(player)
   if data then Local.publishLuck(player, Local.getState(data :: any, "ShootLuck").Level) end
@@ -78,7 +80,7 @@ function Public.BuyUpgrade(player: Player, UpgradeName: any, isBuyMax: any)
   local level = Upgrade.Level
 
   while level < maxLevel do
-    local cost = Local.getCost(data, UpgradeName, level)
+    local cost = Local.getCost(UpgradeName, level)
     if balance - spent < cost then break end
     spent += cost
     level += 1
@@ -91,12 +93,8 @@ function Public.BuyUpgrade(player: Player, UpgradeName: any, isBuyMax: any)
   Upgrade.Level = level
   Upgrade.Maxed = level >= maxLevel
 
-  -- O desconto muda o preço dos upgrades de Shoot: reenvia todos os cards
-  if UpgradeName == "ShootDiscount" then
-    Public.SyncAll(player, data)
-  else
-    Local.sendUpgrade(player, data, UpgradeName)
-  end
+  Local.sendUpgrade(player, data, UpgradeName)
+  if UpgradeName == "GoldenBall" then Balls.Refresh(player) end
 end
 
 -- Valor atual do upgrade (o buff aplicado); usado por quem precisa do multiplicador
@@ -120,7 +118,7 @@ function Local.publishLuck(player: Player, level: number)
   player:SetAttribute("LuckLevel", level)
   player:SetAttribute("LuckPassMultiplier", Monetization.GetMultiplier(player, "LuckMultiplier"))
   player:SetAttribute("Luck", Monetization.GetLuck(player, Local.calculateBuff("ShootLuck", level)
-    * Accessories.GetMultiplier(player, "Luck")))
+    * Accessories.GetMultiplier(player, "Luck") * Balls.GetMultiplier(player, "Luck")))
   -- Efeitos dos passes, mostrados no Profile
   player:SetAttribute("PassShootMultiplier", Monetization.GetMultiplier(player, "ShootMultiplier"))
   player:SetAttribute("PassBallMultiplier", Monetization.GetMultiplier(player, "BallAmountMultiplier"))
@@ -161,7 +159,7 @@ function Local.sendUpgrade(player: Player, data: UpgradeData, UpgradeName: strin
     MaxLevel = UpgradeConfig[UpgradeName].MaxLevel,
     Buff = UpgradeBuff,
     NextBuff = NextBuff,
-    Cost = Local.getCost(data, UpgradeName, Upgrade.Level),
+    Cost = Local.getCost(UpgradeName, Upgrade.Level),
     IsPercent = UpgradeConfig[UpgradeName].IsPercent,
     Currency = currency,
     Maxed = Upgrade.Maxed,
@@ -209,7 +207,7 @@ function Local.calculateBuff(UpgradeName: string, UpgradeLevel: number): number
 end
 
 -- Preço para comprar o próximo nível, partindo de `level`
-function Local.getCost(data: UpgradeData, UpgradeName: string, level: number): number
+function Local.getCost(UpgradeName: string, level: number): number
   local UpgradeConf = UpgradeConfig[UpgradeName]
   if level >= UpgradeConf.MaxLevel then return 0 end -- no máximo: não há o que comprar
 
@@ -218,11 +216,6 @@ function Local.getCost(data: UpgradeData, UpgradeName: string, level: number): n
     cost = UpgradeConf.Costs[level + 1]
   else
     cost = assert(UpgradeConf.BaseCost) * assert(UpgradeConf.GrowthFactor) ^ level
-  end
-
-  -- O desconto de Rebirth vale só para os upgrades comprados com Shoot
-  if Local.getCurrency(UpgradeName) == "Shoot" then
-    cost *= 1 - Public.GetValue(data, "ShootDiscount")
   end
 
   -- A folga evita que o erro de ponto flutuante tire 1 de um preço exato

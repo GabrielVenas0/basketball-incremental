@@ -141,8 +141,18 @@ end
 
 -- Reconcile só adiciona campos; os que saíram do template precisam ser apagados à mão
 function Local.RemoveObsoleteFields(data: any)
+  -- Campo renomeado: guarda o valor antes de apagar
+  if data.WelcomeGiftGiven ~= nil then
+    data.Warmup = data.Warmup or data.WelcomeGiftGiven
+    data.WelcomeGiftGiven = nil
+  end
+
   for _, field in ProfileConfig.REMOVED_FIELDS do
     data[field] = nil
+  end
+
+  for _, name in ProfileConfig.REMOVED_REBIRTH_UPGRADES do
+    data.RebirthUpgrades[name] = nil
   end
 
   for _, upgrade in data.Upgrades do

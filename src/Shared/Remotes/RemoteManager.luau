@@ -7,8 +7,10 @@ local remotesFolder = script.Parent
 local REMOTE_EVENTS = {
 	-- Shoot System
   "ShootEvent",
-  "RareAnnounceEvent",
   "ShootRejectedEvent",
+
+	-- Avisos de efeitos raros no chat
+	"AnnouncementsEvent",
 
 	-- Upgrade System
 	"UpgradeEvent",

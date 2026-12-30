@@ -1,5 +1,5 @@
 --!strict
--- Apresentação das cestas: texto, som, brilho e zoom nas mais raras
+-- Apresentação das cestas: texto, som, brilho e zoom nos efeitos mais raros. O visual da bola é do controller Shoot
 local Workspace = game:GetService("Workspace")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -7,63 +7,79 @@ local TweenService = game:GetService("TweenService")
 local SoundService = game:GetService("SoundService")
 local Debris = game:GetService("Debris")
 
-local RemoteManager = require(ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("RemoteManager"))
+local AnnouncementsConfig = require(ReplicatedStorage:WaitForChild("AnnouncementsConfig"))
 local FormatNumber = require(ReplicatedStorage:WaitForChild("FormatNumber"))
-local RareAnnounceEvent = RemoteManager.GetEvent("RareAnnounceEvent")
+local ShotConfig = require(ReplicatedStorage:WaitForChild("ShotConfig"))
 
 local player = Players.LocalPlayer
 local basket: BasePart? = nil -- a cesta do último arremesso
 
 -- `size` é o tamanho do número; `particles`, `ring` e `shake` definem a força do impacto no aro
 local NORMAL_STYLE = { color = Color3.new(1, 1, 1), size = 30, particles = 8, ring = 0, shake = 0 }
-local STYLES = {
-  -- Sai em cerca de 1 a cada 3 arremessos com a sorte no máximo: entra no total, sem anel nem tremida
-  Perfeita = { label = "PERFECT!", color = Color3.fromRGB(90, 220, 255), pitch = 1, inTotal = true,
+local STYLES: { [string]: any } = {
+  -- Comum com muitas bolas ou sorte alta: entra no total, sem anel nem tremida
+  Shiny = { label = "SHINY!", color = Color3.fromRGB(255, 244, 170), pitch = 1, inTotal = true,
     size = 30, particles = 16, ring = 0, shake = 0 },
-  Epica = { label = "EPIC!", color = Color3.fromRGB(190, 110, 255), pitch = 1.2,
-    size = 58, particles = 60, ring = 260, shake = 0.3 },
-  Lendaria = { label = "LEGENDARY!", color = Color3.fromRGB(255, 190, 40), pitch = 1.4, zoom = true,
-    size = 70, particles = 100, ring = 340, shake = 0.5 },
-  Mitica = { label = "MYTHIC!", color = Color3.fromRGB(255, 70, 90), pitch = 1.6, zoom = true,
-    size = 84, particles = 160, ring = 440, shake = 0.8 },
+  Flaming = { label = "FLAMING!", color = Color3.fromRGB(255, 120, 30), pitch = 1.1,
+    size = 46, particles = 40, ring = 200, shake = 0.15 },
+  Toxic = { label = "TOXIC!", color = Color3.fromRGB(130, 255, 60), pitch = 1.2,
+    size = 54, particles = 60, ring = 260, shake = 0.3 },
+  Galaxy = { label = "GALAXY!", color = Color3.fromRGB(170, 110, 255), pitch = 1.35,
+    size = 64, particles = 90, ring = 320, shake = 0.45 },
+  Rainbow = { label = "RAINBOW!", color = Color3.fromRGB(255, 110, 200), pitch = 1.5,
+    size = 76, particles = 130, ring = 400, shake = 0.65 },
+  Cosmic = { label = "COSMIC!", color = Color3.fromRGB(90, 230, 255), pitch = 1.7,
+    size = 88, particles = 180, ring = 480, shake = 0.9 },
 }
+
+-- Com muitas bolas, o mesmo efeito sai em quase todo arremesso: dentro deste intervalo ele só entra no total
+local REPEAT_INTERVAL = 1.5
+local lastPopupAt: { [string]: number } = {}
 
 local Local = {}
 local Public = {}
 
-local gui: ScreenGui
-
 local TOTAL_IDLE = 1.2 -- segundos sem cesta normal até o total sumir
 
-function Public.Init()
-  gui = Instance.new("ScreenGui")
-  gui.Name = "RareEffects"
-  gui.ResetOnSpawn = false
-  gui.Parent = player:WaitForChild("PlayerGui")
-
-  RareAnnounceEvent.OnClientEvent:Connect(function(name: string)
-    if player:GetAttribute("AnnouncementsEnabled") == false then return end
-    Local.showText(`{name} hit a MYTHIC basket!`, STYLES.Mitica.color, 0.12)
-  end)
+function Public.GetColor(effectName: string): Color3?
+  local style = STYLES[effectName]
+  return if style then style.color else nil
 end
 
--- Chamado em todo arremesso, no lançamento; `flightTime` é quando a bola chega no aro de `target`
-function Public.Play(rarity: string?, amount: number, flightTime: number, target: BasePart)
+-- Chamado em todo arremesso, no lançamento. `effects` diz quantas bolas saíram com cada efeito; a
+-- apresentação é a do mais raro. `flightTime` é quando a bola chega no aro de `target`
+function Public.Play(effects: { [string]: number }, amount: number, flightTime: number, target: BasePart)
   basket = target
-  local style: any = if rarity then STYLES[rarity] else NORMAL_STYLE
+  local rarest: ShotConfig.Effect? = nil
+  for _, effect in ShotConfig.EFFECTS do
+    if effects[effect.name] then
+      rarest = effect
+      break
+    end
+  end
+  local style = if rarest then STYLES[rarest.name] else NORMAL_STYLE
   if not style then return end
 
   task.delay(flightTime, function()
-    if rarity and not style.inTotal then
-      Local.popup(style, FormatNumber(amount))
-    else
+    local cutscene = rarest ~= nil and rarest.chance <= AnnouncementsConfig.CUTSCENE_CHANCE
+    local now = os.clock()
+    local repeated = rarest ~= nil and not cutscene
+      and now - (lastPopupAt[rarest.name] or -REPEAT_INTERVAL) < REPEAT_INTERVAL
+    if not rarest or style.inTotal or repeated then
       Local.addToTotal(amount, style)
+      Local.burst(style.color, math.min(style.particles, 16))
+      if style.pitch and not repeated then Local.ping(style.pitch) end
+      if rarest and not repeated then lastPopupAt[rarest.name] = now end
+      return
     end
+
+    lastPopupAt[rarest.name] = now
+    Local.popup(style, FormatNumber(amount))
     Local.burst(style.color, style.particles)
-    if style.ring > 0 then Local.ring(style.color, style.ring) end
-    if style.shake > 0 then Local.shake(style.shake) end
-    if style.pitch then Local.ping(style.pitch) end
-    if style.zoom then Local.zoom() end
+    Local.ring(style.color, style.ring)
+    Local.shake(style.shake)
+    Local.ping(style.pitch)
+    if cutscene then Local.zoom() end
   end)
 end
 
@@ -139,7 +155,7 @@ local totalBillboard: BillboardGui? = nil
 local totalLabel: TextLabel
 local totalScale: UIScale
 
--- Cestas normais e perfeitas somam num único número, em vez de um texto por arremesso
+-- Cestas normais, Shiny e efeitos repetidos somam num único número, em vez de um texto por arremesso
 function Local.addToTotal(amount: number, style: any)
   local size = NORMAL_STYLE.size * Local.screenScale()
   if not totalBillboard then
@@ -181,7 +197,7 @@ function Local.addToTotal(amount: number, style: any)
   end)
 end
 
--- Explosão de faíscas na cor da raridade
+-- Explosão de faíscas na cor do efeito
 function Local.burst(color: Color3, count: number)
   local attachment = Instance.new("Attachment")
   attachment.Parent = basket
@@ -265,23 +281,6 @@ function Local.ping(pitch: number)
   sound.Parent = SoundService
   sound:Play()
   Debris:AddItem(sound, 2)
-end
-
-function Local.showText(text: string, color: Color3, height: number)
-  local label = Instance.new("TextLabel")
-  label.Text = text
-  label.TextColor3 = color
-  label.TextStrokeTransparency = 0
-  label.BackgroundTransparency = 1
-  label.Font = Enum.Font.GothamBlack
-  label.TextScaled = true
-  label.Position = UDim2.fromScale(0.1, height)
-  label.Size = UDim2.fromScale(0.8, 0.07)
-  label.Parent = gui
-
-  local fade = TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 1.5)
-  TweenService:Create(label, fade, { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
-  Debris:AddItem(label, 2.5)
 end
 
 -- Zoom curto (cerca de 1 s) sem tirar o controle da câmera. Desligável em Settings

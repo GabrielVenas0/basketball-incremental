@@ -1,12 +1,13 @@
 """Simula a economia com os upgrades de Shoot e de Rebirth (valores esperados, sem variância).
 
-Espelha src/Systems/Upgrade/Config.luau, src/Shared/ShotConfig.luau e src/Shared/RebirthConfig.luau.
+Espelha src/Systems/Upgrade/Config.luau, src/Shared/ShotConfig.luau, src/Shared/BallsConfig.luau e
+src/Shared/RebirthConfig.luau.
 Se mudar um deles, atualize as constantes abaixo.
 
 O jogador simulado faz Rebirth a cada `cycle` segundos (ou quando juntar o 1º Rebirth, se demorar
 mais), compra os upgrades de Shoot que se pagam até o fim do ciclo e, depois de cada Rebirth, o
 upgrade de Rebirth com mais ganho por custo. Para cada caso, mostra o melhor ciclo entre CYCLES.
-Ignora o voo da bola, o presente de boas-vindas e o tempo gasto para clicar nos boards.
+Ignora o voo da bola e o tempo gasto para clicar nos boards.
 
 A segunda parte (progress) mostra em que minuto caem os marcos do estágio 1: nós da UpgradeTree, chefe 1,
 camada 2 e máquinas. Inclui Energy Drinks, recompensas de Playtime e acessórios. O jogador compra sempre na melhor ordem: na
@@ -27,14 +28,18 @@ UPGRADES = {
     "ShootLuck": ([10e3, 250e3, 5e6, 50e6, 500e6], 1, 0.2),
     "BasketAmount": ([1e3, 100e3, 1e6, 100e6, 1e9], 1, 1),
 }
+GOLDEN_COST = 15e3
+DIAMOND_COST = 2.5e6
+DIAMOND_SHOOT, DIAMOND_LUCK = 4, 1.5  # BallsConfig.luau; a Golden é o valor do upgrade GoldenBall
 REBIRTH_UPGRADES = {
     "ShootMultiplier": ([1.4**i for i in range(99)], 1, 1),
     "RebirthMultiplier": ([10 * 2**i for i in range(99)], 1, 1),
-    "ShootDiscount": ([25 * 2**i for i in range(25)], 0, 0.02),
+    "GoldenBall": ([GOLDEN_COST], 1, 1),
     "RareValue": ([25 * 2.2**i for i in range(20)], 1, 0.1),
 }
 COOLDOWN = 1.0
-RARES = [(1 / 10000, 500), (1 / 2500, 50), (1 / 500, 25), (1 / 20, 3)]  # (chance, multiplicador)
+# Efeitos por bola, do mais raro ao mais comum: (chance, multiplicador)
+EFFECTS = [(1 / 10e6, 1333), (1 / 675e3, 500), (1 / 25e3, 100), (1 / 1500, 25), (1 / 300, 10), (1 / 50, 3)]
 SHOOT_PER_REBIRTH = 1000
 CYCLES = (30, 60, 180, 600)
 DT = 0.5
@@ -47,6 +52,7 @@ NODES = [
     ("RateBoost1", "Shoot", 1e6, {"Rate": 1.1}),
     ("RebirthBoost1", "Rebirths", 1e3, {"Rebirth": 1.25}),
     ("ShootBoost2", "Rebirths", 10e3, {"Shoot": 1.5}),
+    ("DiamondBall", "Rebirths", DIAMOND_COST, {}),
 ]
 BOSS_SCORE, BOSS_DURATION = 15e6, 60  # Bosses/Config.luau
 LAYER2_SHOOT = 2  # Layers/Config.luau
@@ -81,34 +87,50 @@ def value(table, name, level):
     return base + inc * level
 
 
-def price(table, name, level, discount=0.0):
-    return math.floor(table[name][0][level] * (1 - discount) + 1e-6)
+def price(table, name, level):
+    return math.floor(table[name][0][level] + 1e-6)
+
+
+def effects_bonus(luck, rare_value):
+    """Multiplicador médio de uma bola. Do mais raro ao mais comum, cortando em 100%, como no ShotConfig."""
+    left, bonus = 1.0, 1.0
+    for chance, multiplier in EFFECTS:
+        chance = min(chance * luck, left)
+        left -= chance
+        bonus += chance * (multiplier * rare_value - 1)
+    return bonus
 
 
 def income(levels, meta, speed, luck_pass=1):
     """Shoot esperado por segundo. `speed` junta o ritmo de clique e os passes de Shoot."""
     luck = value(UPGRADES, "ShootLuck", levels["ShootLuck"]) * luck_pass
     rare_value = value(REBIRTH_UPGRADES, "RareValue", meta["RareValue"])
-    rare_bonus = 1 + sum(c * luck * (m * rare_value - 1) for c, m in RARES)
+    diamond = meta.get("DiamondBall", 0)
+    if diamond:
+        luck *= DIAMOND_LUCK
     return (
         value(UPGRADES, "ShootRate", levels["ShootRate"]) / COOLDOWN * speed
         * value(UPGRADES, "ShootValue", levels["ShootValue"])
         * value(UPGRADES, "BasketAmount", levels["BasketAmount"])
         * value(REBIRTH_UPGRADES, "ShootMultiplier", meta["ShootMultiplier"])
-        * rare_bonus
+        * ball_shoot(meta) * effects_bonus(luck, rare_value)
     )
+
+
+def ball_shoot(meta):
+    """Só a melhor bola conta."""
+    return DIAMOND_SHOOT if meta.get("DiamondBall") else value(REBIRTH_UPGRADES, "GoldenBall", meta["GoldenBall"])
 
 
 def best_buy(levels, meta, speed, luck_pass):
     """Upgrade de Shoot com menor tempo de retorno: (tempo, nome, preço)."""
     now = income(levels, meta, speed, luck_pass)
-    discount = value(REBIRTH_UPGRADES, "ShootDiscount", meta["ShootDiscount"])
     options = []
     for name, (costs, *_rest) in UPGRADES.items():
         if levels[name] >= len(costs):
             continue
         gain = income(dict(levels, **{name: levels[name] + 1}), meta, speed, luck_pass) - now
-        cost = price(UPGRADES, name, levels[name], discount)
+        cost = price(UPGRADES, name, levels[name])
         options.append((cost / gain, name, cost))
     return min(options) if options else None
 
@@ -123,8 +145,8 @@ def buy_rebirth_upgrades(rebirths, meta):
                 continue
             if name == "RebirthMultiplier":
                 ratio = value(REBIRTH_UPGRADES, name, level + 1) / value(REBIRTH_UPGRADES, name, level)
-            elif name == "ShootDiscount":
-                ratio = (1 - value(REBIRTH_UPGRADES, name, level)) / (1 - value(REBIRTH_UPGRADES, name, level + 1))
+            elif name == "GoldenBall" and meta.get("DiamondBall"):
+                continue  # a Diamond já é melhor
             else:
                 ratio = income(typical, dict(meta, **{name: level + 1}), 1) / income(typical, meta, 1)
             cost = price(REBIRTH_UPGRADES, name, level)
@@ -218,6 +240,8 @@ def progress(args):
                 bonus[stat] *= factor
             if name == "AutoShoot":
                 clicks = 1.0
+            elif name == "DiamondBall":
+                meta["DiamondBall"] = 1
         for machine in list(machines):
             name, machine_currency, cost, share = machine
             if layer == 2 and machine_currency == currency and wallet >= cost:
@@ -241,7 +265,7 @@ def progress(args):
                 value(UPGRADES, "ShootRate", levels["ShootRate"]) / COOLDOWN
                 * value(UPGRADES, "ShootValue", levels["ShootValue"])
                 * value(UPGRADES, "BasketAmount", levels["BasketAmount"])
-                * value(REBIRTH_UPGRADES, "ShootMultiplier", meta["ShootMultiplier"]))
+                * value(REBIRTH_UPGRADES, "ShootMultiplier", meta["ShootMultiplier"]) * ball_shoot(meta))
             best_income = max(best_income, plain)
             active = income(levels, meta, speed, luck)
             rate = active + plain * machine_share
@@ -274,6 +298,8 @@ def progress(args):
             rebirths -= BAGS["ProBag"][1]
             open_bag("ProBag")
         rebirths = buy_rebirth_upgrades(rebirths, meta)
+        if meta["GoldenBall"]:
+            marks.setdefault("GoldenBall", t / 60)
     return marks
 
 
@@ -286,7 +312,7 @@ def print_progress(pool):
     )
     jobs = [case[1:] + (cycle, seed) for case in cases for cycle in PROGRESS_CYCLES for seed in range(SEEDS)]
     results = iter(pool.map(progress, jobs, chunksize=1))
-    names = [n[0] for n in NODES] + ["Boss1"] + [m[0] for m in MACHINES]
+    names = [n[0] for n in NODES] + ["GoldenBall"] + ["Boss1"] + [m[0] for m in MACHINES]
     print(f"\n== Marcos do estágio 1, em minutos (mediana de {SEEDS} sorteios; '-' = não chegou em {PROGRESS_HOURS} h) ==")
     for case in cases:
         print(case[0])
@@ -317,7 +343,7 @@ if __name__ == "__main__":
         for hours in (0.5, 1, 3, 10):
             states = [[h for h in r if h[0] <= hours * 3600] for r in runs]
             best = max((s[-1] for s in states if s), key=power)
-            shown = "  ".join(f"{n} {v}/{len(REBIRTH_UPGRADES[n][0])}" for n, v in best[1].items())
+            shown = "  ".join(f"{n} {v}/{len(REBIRTH_UPGRADES[n][0])}" for n, v in best[1].items() if n in REBIRTH_UPGRADES)
             print(f"{hours:>4} h: {shown}")
         times = "  ".join(f"{m}x: {minutes_to_max_shoot(speed, luck_pass, m):.0f} min" for m in (1, 10, 30, 60))
         print(f"Todos os upgrades de Shoot numa rodada, por ShootMultiplier: {times}")

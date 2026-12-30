@@ -4,6 +4,8 @@
 export type Node = {
   DisplayName: string,
   Effect: string, -- o que o nó faz, mostrado na placa
+  -- Texto para contas em que a sorte paga não vale (atributo PaidRandomRestricted)
+  RestrictedEffect: string?,
   Currency: "Shoot" | "Rebirths",
   Cost: number,
   Requires: { string }?, -- nós que precisam ser comprados antes
@@ -45,6 +47,11 @@ Public.Nodes = {
     DisplayName = "On Fire", Effect = "+50% Shoot",
     Currency = "Rebirths", Cost = 10_000, Requires = { "RebirthBoost1" },
     Bonus = { Shoot = 1.5 },
+  },
+  -- Dá a bola Diamond (ver BallsConfig). Para mover na árvore, troque Requires aqui e a placa no mapa
+  DiamondBall = {
+    DisplayName = "Diamond Ball", Effect = "4x Shoot, 1.5x Luck", RestrictedEffect = "4x Shoot",
+    Currency = "Rebirths", Cost = 2_500_000, Requires = { "ShootBoost2" },
   },
 } :: { [string]: Node }
 

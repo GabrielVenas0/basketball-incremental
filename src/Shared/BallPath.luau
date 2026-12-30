@@ -11,6 +11,7 @@ local MAX_SPREAD_TIME = 0.45 -- da primeira à última bola, para não invadir o
 -- Limites só do desenho (o pagamento conta todas as bolas), para a tela não ficar poluída
 BallPath.MAX_VISIBLE_PER_SHOT = 4
 BallPath.MAX_VISIBLE = 12
+BallPath.EFFECT_EXTRA = 4 -- a mais, só para bolas com efeito
 
 local GOLDEN = 0.618034 -- espalha os valores sem repetir o padrão entre bolas vizinhas
 

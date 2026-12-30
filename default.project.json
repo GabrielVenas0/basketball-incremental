@@ -9,6 +9,9 @@
     },
     "ReplicatedStorage": {
       "$path": "src/Shared",
+      "BallVisuals": {
+        "$className": "Folder"
+      },
       "Configs": {
         "$className": "Folder",
         "PlayerDataConfig": {
@@ -51,6 +54,12 @@
         },
         "BattlePass": {
           "$path": "src/Systems/BattlePass/Server.luau"
+        },
+        "Balls": {
+          "$path": "src/Systems/Balls/Server.luau"
+        },
+        "Announcements": {
+          "$path": "src/Systems/Announcements/Server.luau"
         },
         "Bosses": {
           "$path": "src/Systems/Bosses/Server.luau"
@@ -103,6 +112,9 @@
           "$className": "Folder",
           "Accessories": {
             "$path": "src/Systems/Accessories/Client.luau"
+          },
+          "Announcements": {
+            "$path": "src/Systems/Announcements/Client.luau"
           },
           "BattlePass": {
             "$path": "src/Systems/BattlePass/Client.luau"

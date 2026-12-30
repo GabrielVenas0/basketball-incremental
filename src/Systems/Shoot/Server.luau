@@ -11,15 +11,21 @@ local Currency = require(ServerScriptService.Services.Currency)
 local Monetization = require(ServerScriptService.Services.Monetization)
 local Drinks = require(ServerScriptService.Services.Drinks)
 local Accessories = require(ServerScriptService.Services.Accessories)
+local Announcements = require(ServerScriptService.Services.Announcements)
+local Balls = require(ServerScriptService.Services.Balls)
 local Multipliers = require(ServerScriptService.Services.Multipliers)
 local LayersConfig = require(ReplicatedStorage.Configs.LayersConfig)
 local ShotConfig = require(ReplicatedStorage:WaitForChild("ShotConfig"))
 
+-- Servidor -> cliente: (posição, bolas, cooldown, { [efeito]: quantas bolas }, Shoot ganho, bola em uso)
 local ShootEvent = RemoteManager.GetEvent("ShootEvent")
-local RareAnnounceEvent = RemoteManager.GetEvent("RareAnnounceEvent")
 local ShootRejectedEvent = RemoteManager.GetEvent("ShootRejectedEvent")
 
 local BASKET_TIMEOUT = 15
+
+-- Uma única vez por jogador. Não aparece para o cliente: não citar em textos nem em configs compartilhadas
+local WARMUP_SHOT = 20
+local WARMUP_EFFECT = "Toxic"
 
 -- Folga para variação de latência, sem aumentar a taxa média de arremessos
 local JITTER_TOLERANCE = 0.1
@@ -84,26 +90,31 @@ function Local.Shoot(player: Player)
     * Monetization.GetMultiplier(player, "BallAmountMultiplier") + 1e-6)
   nextShotAt[player] = math.max(now, allowedAt) + cooldown
 
-  -- Um sorteio por arremesso, não por bola
-  local luck = Monetization.GetLuck(player, Local.getUpgradeValue(data, "ShootLuck") * Accessories.GetMultiplier(player, "Luck"))
-  local rare = Local.rollRare(luck)
+  local luck = Monetization.GetLuck(player, Local.getUpgradeValue(data, "ShootLuck")
+    * Accessories.GetMultiplier(player, "Luck") * Balls.GetMultiplier(player, "Luck"))
+  local effects = ShotConfig.RollEffects(luck, balls, random)
 
-  -- Presente de boas-vindas: aparece como uma Lendária comum. Não substitui uma Mítica sorteada (fica para o próximo arremesso)
   data.ShotCount += 1
   player:SetAttribute("ShotCount", data.ShotCount)
-  if not data.WelcomeGiftGiven and data.ShotCount >= ShotConfig.WELCOME_GIFT_SHOT
-    and not (rare and rare.name == "Mitica") then
-    rare = Local.findRare("Lendaria")
-    data.WelcomeGiftGiven = true
+  if not data.Warmup and data.ShotCount >= WARMUP_SHOT then
+    data.Warmup = Local.promoteBall(effects, balls)
   end
 
-  if rare then DataStoreManager.AddLifetime(player, "RareBaskets", 1) end
+  -- Cada bola vale 1, ou o multiplicador do efeito dela
+  local rareValue = Local.getUpgradeValue(data, "RareValue")
+  local ballsValue, effectBalls = balls, 0
+  for name, count in effects do
+    local effect = assert(ShotConfig.FindEffect(name))
+    ballsValue += count * (effect.multiplier * rareValue - 1)
+    effectBalls += count
+  end
+  if effectBalls > 0 then DataStoreManager.AddLifetime(player, "RareBaskets", effectBalls) end
 
-  local multiplier = if rare then rare.multiplier * Local.getUpgradeValue(data, "RareValue") else 1
   -- Shoot é sempre inteiro (a folga cobre o erro de ponto flutuante)
-  local amount = math.floor(Local.getUpgradeValue(data, "ShootValue") * balls * multiplier
+  local amount = math.floor(Local.getUpgradeValue(data, "ShootValue") * ballsValue
     * Local.getUpgradeValue(data, "ShootMultiplier") * Monetization.GetMultiplier(player, "ShootMultiplier")
     * Drinks.GetMultiplier(player, "Shoot") * Accessories.GetMultiplier(player, "Shoot")
+    * Balls.GetMultiplier(player, "Shoot")
     * Multipliers.Get(player, "Shoot") * LayersConfig.Layers[layer].ShootMultiplier + 1e-6)
 
   -- O servidor paga sozinho quando a bola chegaria na cesta
@@ -113,13 +124,14 @@ function Local.Shoot(player: Player)
   pending[player][payment] = true
   task.delay(flightTime, Local.pay, player, payment)
 
-  local rarity = if rare then rare.name else nil
-  ShootEvent:FireClient(player, playerPos, balls, cooldown, rarity, amount)
+  ShootEvent:FireClient(player, playerPos, balls, cooldown, effects, amount, Balls.GetActive(player))
 
-  if rarity == "Mitica" then
-    task.delay(flightTime, function()
-      RareAnnounceEvent:FireAllClients(player.DisplayName)
-    end)
+  -- Só o efeito mais raro do arremesso é anunciado, quando a bola chega
+  for _, effect in ShotConfig.EFFECTS do
+    if effects[effect.name] then
+      task.delay(flightTime, Announcements.Announce, player, effect.name)
+      break
+    end
   end
 end
 
@@ -153,15 +165,15 @@ function Public.PayPending(player: Player)
   Local.payPending(player)
 end
 
--- Shoot por segundo clicando sem parar, sem contar cestas raras, buffs temporários nem a camada
+-- Shoot por segundo clicando sem parar, sem contar efeitos, buffs temporários nem a camada
 function Public.GetIncome(player: Player, data: any): number
   local balls = math.floor(Local.getUpgradeValue(data, "BasketAmount")
     * Monetization.GetMultiplier(player, "BallAmountMultiplier") + 1e-6)
   return Local.getUpgradeValue(data, "ShootValue") * balls * Local.getUpgradeValue(data, "ShootMultiplier")
     * Monetization.GetMultiplier(player, "ShootMultiplier")
-    * Accessories.GetMultiplier(player, "Shoot") * Multipliers.Get(player, "Shoot")
-    * Local.getUpgradeValue(data, "ShootRate") * Accessories.GetMultiplier(player, "Rate")
-    * Multipliers.Get(player, "Rate") / ShotConfig.COOLDOWN
+    * Accessories.GetMultiplier(player, "Shoot") * Balls.GetMultiplier(player, "Shoot")
+    * Multipliers.Get(player, "Shoot") * Local.getUpgradeValue(data, "ShootRate")
+    * Accessories.GetMultiplier(player, "Rate") * Multipliers.Get(player, "Rate") / ShotConfig.COOLDOWN
 end
 
 function Local.getUpgradeValue(data, name: string): number
@@ -171,23 +183,28 @@ function Local.getUpgradeValue(data, name: string): number
   return conf.BaseValue + (conf.Increment * state.Level)
 end
 
-function Local.rollRare(luck: number)
-  local roll = random:NextNumber()
-  local threshold = 0
-
-  for _, rare in ipairs(ShotConfig.RARE_BASKETS) do
-    threshold += rare.chance * luck
-    if roll < threshold then return rare end
+-- Troca a bola menos rara do arremesso pelo efeito WARMUP_EFFECT. Retorna false se todas já são tão raras
+-- quanto ele: fica para o próximo arremesso
+function Local.promoteBall(effects: { [string]: number }, balls: number): boolean
+  local plain = balls
+  for _, count in effects do
+    plain -= count
   end
-
-  return nil
-end
-
-function Local.findRare(name: string)
-  for _, rare in ipairs(ShotConfig.RARE_BASKETS) do
-    if rare.name == name then return rare end
+  if plain <= 0 then
+    local lowest: string? = nil
+    for index = #ShotConfig.EFFECTS, 1, -1 do
+      local name = ShotConfig.EFFECTS[index].name
+      if name == WARMUP_EFFECT then return false end
+      if effects[name] then
+        lowest = name
+        break
+      end
+    end
+    if not lowest then return false end
+    effects[lowest] = if effects[lowest] > 1 then effects[lowest] - 1 else nil :: any
   end
-  return nil
+  effects[WARMUP_EFFECT] = (effects[WARMUP_EFFECT] or 0) + 1
+  return true
 end
 
 return Public

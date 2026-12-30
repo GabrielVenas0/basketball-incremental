@@ -1,3 +1,7 @@
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local BallsConfig = require(ReplicatedStorage:WaitForChild("BallsConfig"))
+
 export type UpgradesType = {
   -- Preço: ou uma lista fechada em Costs (um valor por nível), ou BaseCost * GrowthFactor ^ nível
   Costs: { number }?,
@@ -29,7 +33,7 @@ local Public: { [string]: UpgradesType } = {
     Costs = { 10_000, 250_000, 5_000_000, 50_000_000, 500_000_000 },
     MaxLevel = 5,
     BaseValue = 1,
-    Increment = 0.2 -- multiplicador de sorte: nível 5 = 2x (Perfect em 10%, ou 20% com o passe 2x Luck)
+    Increment = 0.2 -- multiplicador de sorte: nível 5 = 2x (Shiny em 4% por bola, ou 8% com o passe 2x Luck)
   },
   BasketAmount = {
     Costs = { 1_000, 100_000, 1_000_000, 100_000_000, 1_000_000_000 },
@@ -39,7 +43,7 @@ local Public: { [string]: UpgradesType } = {
   },
 
   -- Upgrades de Rebirth: comprados com Rebirths e mantidos depois de um Rebirth.
-  -- Custos ajustados com tools/simulate_economy.py; refazer quando houver acessórios e energy drinks
+  -- Custos ajustados com tools/simulate_economy.py
   ShootMultiplier = {
     Currency = "Rebirths",
     BaseCost = 1,
@@ -56,21 +60,20 @@ local Public: { [string]: UpgradesType } = {
     BaseValue = 1, -- multiplicador dos Rebirths ganhos
     Increment = 1
   },
-  ShootDiscount = {
+  -- Dá a bola Golden. O valor aqui é só o texto do card: quem aplica o multiplicador é o serviço Balls
+  GoldenBall = {
     Currency = "Rebirths",
-    BaseCost = 25,
-    GrowthFactor = 2,
-    MaxLevel = 25,
-    BaseValue = 0, -- desconto nos upgrades de Shoot: nível 25 = 50%
-    Increment = 0.02,
-    IsPercent = true
+    Costs = { 15_000 },
+    MaxLevel = 1,
+    BaseValue = 1,
+    Increment = BallsConfig.Balls.Golden.Shoot - 1
   },
   RareValue = {
     Currency = "Rebirths",
     BaseCost = 25,
     GrowthFactor = 2.2,
     MaxLevel = 20,
-    BaseValue = 1, -- multiplica o valor das cestas raras (não a chance): nível 20 = 3x
+    BaseValue = 1, -- multiplica o valor dos efeitos (não a chance): nível 20 = 3x
     Increment = 0.1
   }
 }

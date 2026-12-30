@@ -1,5 +1,5 @@
 --!strict
--- Painel de chances das cestas (exigência do Roblox para itens aleatórios pagos).
+-- Painel de chances dos efeitos, por bola (exigência do Roblox para itens aleatórios pagos).
 -- Aparece antes de comprar com Robux um item que aumenta a sorte (passe, drink ou bundle). Para o upgrade ShootLuck, as chances ficam no menu
 -- Profile (feito no Studio), que precisa estar acessível antes da compra.
 -- Os números vêm de ShotConfig.GetOdds, a mesma regra do sorteio no servidor
@@ -17,7 +17,6 @@ local FONT = Enum.Font.FredokaOne
 local COLOR_PANEL = Color3.fromRGB(40, 48, 62)
 local COLOR_GREEN = Color3.fromRGB(39, 174, 96)
 local COLOR_GREY = Color3.fromRGB(110, 118, 130)
-local NAMES = { Normal = "Normal", Perfeita = "Perfect", Epica = "Epic", Lendaria = "Legendary", Mitica = "Mythic" }
 
 local Local = {}
 local Public = {}
@@ -68,14 +67,6 @@ local function newButton(parent: Instance, text: string, color: Color3, props: {
   return button
 end
 
--- Até 4 casas, sem zeros sobrando: 94.75, 0.011
-local function formatPercent(value: number): string
-  local text = string.format("%.4f", value)
-  text = string.gsub(text, "0+$", "")
-  text = string.gsub(text, "%.$", "")
-  return text .. "%"
-end
-
 function Local.build()
   if panel then return end
 
@@ -95,17 +86,17 @@ function Local.build()
     Visible = false,
   }, gui)
   create("UICorner", { CornerRadius = UDim.new(0, 12) }, frame)
-  create("UISizeConstraint", { MaxSize = Vector2.new(560, 380) }, frame)
+  create("UISizeConstraint", { MaxSize = Vector2.new(560, 440) }, frame)
 
-  newText(frame, "Basket odds per shot", { Position = UDim2.fromScale(0.03, 0.03), Size = UDim2.fromScale(0.94, 0.09) })
+  newText(frame, "Effect odds for each ball", { Position = UDim2.fromScale(0.03, 0.03), Size = UDim2.fromScale(0.94, 0.09) })
   grid = create("Frame", {
     Position = UDim2.fromScale(0.03, 0.14),
-    Size = UDim2.fromScale(0.94, 0.48),
+    Size = UDim2.fromScale(0.94, 0.54),
     BackgroundTransparency = 1,
   }, frame)
   note = newText(frame, "", {
-    Position = UDim2.fromScale(0.03, 0.63),
-    Size = UDim2.fromScale(0.94, 0.2),
+    Position = UDim2.fromScale(0.03, 0.69),
+    Size = UDim2.fromScale(0.94, 0.14),
     TextWrapped = true,
   })
 
@@ -161,25 +152,24 @@ function Local.render()
     })
   end
 
-  cell("Basket (value)", 0, nameWidth, 0)
+  cell("Effect (value)", 0, nameWidth, 0)
   for row, outcome in rows do
     local value = if outcome.name == "Normal" then 1 else outcome.multiplier * rareValue
-    cell(`{NAMES[outcome.name]} ({value}x)`, 0, nameWidth, row)
+    cell(`{outcome.name} ({math.floor(value * 10 + 0.5) / 10}x)`, 0, nameWidth, row)
   end
   for index, column in columns do
     local x = nameWidth + (index - 1) * columnWidth
     cell(column.title, x, columnWidth, 0)
     for row, outcome in ShotConfig.GetOdds(column.luck) do
-      cell(formatPercent(outcome.percent), x, columnWidth, row)
+      cell(ShotConfig.FormatPercent(outcome.percent), x, columnWidth, row)
     end
   end
 
-  local gift = `One time per player: shot #{ShotConfig.WELCOME_GIFT_SHOT} is a guaranteed Legendary (unless it rolls Mythic).`
   if restricted or not boost then
-    note.Text = "Luck boosts are not available for your account. " .. gift
+    note.Text = "Luck boosts are not available for your account."
   else
     local duration = if boost.IsDrink then ` for {DrinksConfig.DURATION // 60} minutes per drink` else ""
-    note.Text = `{boost.Name} multiplies your rare basket odds by {boost.Multiplier}{duration}. {gift}`
+    note.Text = `{boost.Name} multiplies the effect odds of every ball by {boost.Multiplier}{duration}. Rarer effects go first when odds reach 100%.`
     if boost.IsDrink and activeDrink > boost.Multiplier then
       note.Text = `Your active drink is stronger: {boost.Name} only starts when it ends. ` .. note.Text
     end

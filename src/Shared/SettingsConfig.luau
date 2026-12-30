@@ -3,9 +3,9 @@
 -- O valor é o padrão e também define o tipo aceito pelo servidor. Números vão de 0 a 1
 
 local Public: { [string]: boolean | number } = {
-  CutscenesEnabled = true, -- zoom nas cestas Lendária e Mítica
+  CutscenesEnabled = true, -- zoom nos efeitos Rainbow e Cosmic (ver AnnouncementsConfig)
   ScreenShakeEnabled = true,
-  AnnouncementsEnabled = true, -- aviso de cesta Mítica de outros jogadores
+  AnnouncementsEnabled = true, -- avisos de efeitos raros no chat
   FewerBalls = false,
   AutoShootEnabled = true, -- só tem efeito depois de liberar o Auto Shoot na UpgradeTree
   SfxVolume = 1,

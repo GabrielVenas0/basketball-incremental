@@ -40,7 +40,9 @@ Um sistema novo começa como cópia de `src/Systems/_Template` e precisa de uma 
 | O quê | Arquivo |
 |---|---|
 | Preços e níveis dos upgrades | `src/Systems/Upgrade/Config.luau` |
-| Chances das cestas | `src/Shared/ShotConfig.luau` |
+| Efeitos das bolas: chances e valores | `src/Shared/ShotConfig.luau` |
+| Bolas: multiplicadores e ordem | `src/Shared/BallsConfig.luau` |
+| Avisos no chat e cutscene | `src/Shared/AnnouncementsConfig.luau` |
 | Passes e produtos | `src/Systems/Monetization/Config.luau` |
 | Playtime e Daily Rewards | `src/Systems/Rewards/Config.luau` |
 | Passe de batalha: níveis, recompensas e quests | `src/Systems/BattlePass/Config.luau` |

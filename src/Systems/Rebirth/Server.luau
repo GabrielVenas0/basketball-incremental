@@ -45,7 +45,7 @@ function Local.Rebirth(player: Player)
   Shoot.PayPending(player)
   local gain = RebirthConfig.GetGain(data.leaderstats.Shoot, multiplier)
 
-  -- Zera Shoot e upgrades de Shoot de uma vez. Ficam: ShotCount, WelcomeGiftGiven e os
+  -- Zera Shoot e upgrades de Shoot de uma vez. Ficam: ShotCount, bolas e os
   -- upgrades de Rebirth (RebirthUpgrades), que foram comprados com Rebirths
   Currency.Remove(player, "Shoot", data.leaderstats.Shoot)
   for _, upgrade in data.Upgrades do

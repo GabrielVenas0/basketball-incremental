@@ -48,6 +48,7 @@ function Public.Start()
   Local.render()
 
   player:GetAttributeChangedSignal("Rebirths"):Connect(Local.render)
+  player:GetAttributeChangedSignal("PaidRandomRestricted"):Connect(Local.render)
   local value = player:WaitForChild("leaderstats"):WaitForChild("Shoot") :: NumberValue
   shoot = value
   value.Changed:Connect(Local.render)
@@ -78,7 +79,8 @@ function Local.renderPlate(plate: any)
   end
 
   gui.Title.Text = node.DisplayName
-  gui.Effect.Text = node.Effect
+  local restricted = player:GetAttribute("PaidRandomRestricted") ~= false
+  gui.Effect.Text = if restricted and node.RestrictedEffect then node.RestrictedEffect else node.Effect
   prompt.ObjectText = node.DisplayName
   prompt.ActionText = "Buy"
 

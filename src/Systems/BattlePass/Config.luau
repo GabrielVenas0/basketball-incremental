@@ -45,7 +45,7 @@ Public.Quests = {
   Daily = {
     { Id = "Shots", Stat = "ShotCount", Text = "Take %s shots", Goal = 300 },
     { Id = "Shoot", Stat = "BasketShoot", Text = "Score %s Shoot", IncomeSeconds = 300, Min = 5000 },
-    { Id = "Rare", Stat = "RareBaskets", Text = "Hit %s Perfect or rarer baskets", Goal = 15 },
+    { Id = "Rare", Stat = "RareBaskets", Text = "Score %s balls with an effect", Goal = 15 },
     { Id = "Rebirth", Stat = "RebirthCount", Text = "Rebirth %s times", Goal = 3 },
     { Id = "Upgrades", Stat = "UpgradeLevels", Text = "Buy %s upgrade levels", Goal = 25 },
     { Id = "PlayTime", Stat = "PlayTime", Text = "Play for %s minutes", Goal = 20 * 60, Unit = 60 },
@@ -54,7 +54,7 @@ Public.Quests = {
   Weekly = {
     { Id = "Shots", Stat = "ShotCount", Text = "Take %s shots", Goal = 3000 },
     { Id = "Shoot", Stat = "BasketShoot", Text = "Score %s Shoot", IncomeSeconds = 1800, Min = 100000 },
-    { Id = "Rare", Stat = "RareBaskets", Text = "Hit %s Perfect or rarer baskets", Goal = 150 },
+    { Id = "Rare", Stat = "RareBaskets", Text = "Score %s balls with an effect", Goal = 150 },
     { Id = "Rebirth", Stat = "RebirthCount", Text = "Rebirth %s times", Goal = 20 },
     { Id = "Upgrades", Stat = "UpgradeLevels", Text = "Buy %s upgrade levels", Goal = 250 },
     { Id = "PlayTime", Stat = "PlayTime", Text = "Play for %s minutes", Goal = 120 * 60, Unit = 60 },

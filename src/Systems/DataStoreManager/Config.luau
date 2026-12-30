@@ -40,7 +40,7 @@ Public.DEFAULT_PLAYER_DATA = {
       Level = 0,
       Maxed = false
     },
-    ShootDiscount = {
+    GoldenBall = {
       Level = 0,
       Maxed = false
     },
@@ -67,7 +67,7 @@ Public.DEFAULT_PLAYER_DATA = {
     RobuxSpent = 0,
     -- Contadores das quests do passe (ver BattlePassConfig)
     BasketShoot = 0, -- Shoot só das cestas, sem pacotes nem recompensas
-    RareBaskets = 0, -- Perfeita ou mais rara
+    RareBaskets = 0, -- bolas com qualquer efeito
     RebirthCount = 0, -- quantas vezes fez Rebirth
     UpgradeLevels = 0, -- níveis de upgrade comprados
     DrinksUsed = 0
@@ -98,6 +98,11 @@ Public.DEFAULT_PLAYER_DATA = {
     Equipped = {} :: { [string]: string } -- tipo -> id
   },
 
+  -- Bola escolhida (ver BallsConfig). Vazio: usa a melhor que o jogador tem. A posse vem do upgrade ou do nó
+  Balls = {
+    Equipped = ""
+  },
+
   -- Árvore, camadas e chefes. Não são zerados pelo Rebirth
   UpgradeTree = {
     Owned = {} :: { [string]: boolean } -- nós comprados, por nome (ver UpgradeTreeConfig)
@@ -123,7 +128,7 @@ Public.DEFAULT_PLAYER_DATA = {
   },
 
   ShotCount = 0,
-  WelcomeGiftGiven = false,
+  Warmup = false,
 
   Monetization = {
     -- Passes cuja recompensa única já foi entregue, por Id (ex.: StarterPack)
@@ -141,6 +146,9 @@ Public.REMOVED_FIELDS = {
 }
 Public.REMOVED_UPGRADE_FIELDS = {
   "Cost"
+}
+Public.REMOVED_REBIRTH_UPGRADES = {
+  "ShootDiscount"
 }
 
 export type PlayerData = typeof(Public.DEFAULT_PLAYER_DATA)
