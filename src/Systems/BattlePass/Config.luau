@@ -1,6 +1,6 @@
 --!strict
 -- Passe de batalha: níveis, recompensas e quests. Todos os horários são em UTC.
--- XP só vem das quests, e só quando o jogador resgata a quest no modal
+-- XP só vem das quests: quando o jogador resgata a quest no modal ou, se ele esquecer, na virada do dia ou da semana
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RewardsConfig = require(ReplicatedStorage:WaitForChild("Configs"):WaitForChild("RewardsConfig"))
 

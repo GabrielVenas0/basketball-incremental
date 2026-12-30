@@ -17,10 +17,11 @@ local RemoteManager = require(ReplicatedStorage:WaitForChild("Remotes"):WaitForC
 -- Servidor -> cliente: (BattlePassConfig.State, { BattlePassConfig.Completed }?)
 local BattlePassEvent = RemoteManager.GetEvent("BattlePassEvent")
 
-local REQUEST_COOLDOWN = 0.15
+local REQUEST_COOLDOWN = 0.15 -- vale em separado para o Sync e para os resgates
 local TICK = 1 -- intervalo para notar quests concluídas e a virada do dia
 
 local nextRequestAt: { [Player]: number } = {}
+local nextSyncAt: { [Player]: number } = {}
 
 local Local = {}
 local Public = {}
@@ -41,6 +42,7 @@ function Public.Init()
   end)
   Players.PlayerRemoving:Connect(function(player)
     nextRequestAt[player] = nil
+    nextSyncAt[player] = nil
   end)
 end
 
@@ -74,7 +76,8 @@ function Local.getStat(data: any, stat: string): number
   return if stat == "ShotCount" then data.ShotCount else data.Lifetime[stat]
 end
 
--- Troca as quests que venceram. O progresso é o quanto a estatística cresceu desde aqui (Start)
+-- Troca as quests que venceram e credita o XP das concluídas que não foram resgatadas.
+-- O progresso é o quanto a estatística cresceu desde aqui (Start)
 function Local.rollQuests(data: any): boolean
   local rolled = false
   for _, kind in BattlePassConfig.KINDS do
@@ -83,6 +86,11 @@ function Local.rollQuests(data: any): boolean
     if state.Period == period then continue end
 
     rolled = true
+    for _, saved in state.Quests do
+      if not saved.Claimed and Local.getProgress(data, kind, saved) >= saved.Goal then
+        Local.addQuestXP(data, kind)
+      end
+    end
     state.Period = period
     state.Quests = {}
     for _, quest in BattlePassConfig.PickQuests(kind, period) do
@@ -130,15 +138,17 @@ end
 
 -- O cliente só diz o que quer resgatar; progresso, nível, posse do passe e valor são calculados aqui
 function Local.onRequest(player: Player, action: any, group: any, target: any)
+  -- O modal aberto envia Sync sozinho: com um limite só, ele faria o servidor ignorar um resgate
+  local nextAt = if action == "Sync" then nextSyncAt else nextRequestAt
   local now = os.clock()
-  if now < (nextRequestAt[player] or 0) then return end
-  nextRequestAt[player] = now + REQUEST_COOLDOWN
+  if now < (nextAt[player] or 0) then return end
+  nextAt[player] = now + REQUEST_COOLDOWN
 
   -- Com o perfil ainda carregando, OnLoaded envia o estado
   local data = DataStoreManager.GetData(player)
   if not data then return end
 
-  -- Antes do resgate: uma quest vencida não pode mais ser paga
+  -- Antes do resgate: a virada já paga as quests vencidas, que não podem ser pagas de novo
   Local.rollQuests(data)
   local completed = Local.checkCompleted(data)
   if action == "ClaimQuest" then
@@ -149,13 +159,17 @@ function Local.onRequest(player: Player, action: any, group: any, target: any)
   Local.send(player, data, completed)
 end
 
+function Local.addQuestXP(data: any, kind: BattlePassConfig.Kind)
+  local pass = data.BattlePass
+  pass.XP = math.min(pass.XP + BattlePassConfig.QUEST_XP[kind], BattlePassConfig.MAX_XP)
+end
+
 function Local.claimQuest(data: any, kind: any, id: any)
   if not table.find(BattlePassConfig.KINDS, kind) then return end
-  local pass = data.BattlePass
-  for _, saved in pass[kind].Quests do
+  for _, saved in data.BattlePass[kind].Quests do
     if saved.Id == id and saved.Done and not saved.Claimed then
       saved.Claimed = true
-      pass.XP = math.min(pass.XP + BattlePassConfig.QUEST_XP[kind], BattlePassConfig.MAX_XP)
+      Local.addQuestXP(data, kind)
       return
     end
   end

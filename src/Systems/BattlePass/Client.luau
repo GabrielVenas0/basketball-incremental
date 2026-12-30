@@ -51,6 +51,7 @@ local toast: any = nil
 local toastPosition = UDim2.new()
 local toastQueue: { BattlePassConfig.Completed } = {}
 local toastRunning = false
+local syncing = false
 local columns: { any } = {}
 local rows: { [string]: { any } } = { Daily = {}, Weekly = {} }
 
@@ -115,10 +116,13 @@ end
 -- Atualiza enquanto o modal estiver aberto e leva a trilha até o nível atual
 function Local.onOpened()
   Local.scrollToLevel()
+  if syncing then return end -- reaberto antes de o loop anterior parar: ele continua
+  syncing = true
   while modal.Visible do
     BattlePassEvent:FireServer("Sync")
     task.wait(SYNC_INTERVAL)
   end
+  syncing = false
 end
 
 function Local.scrollToLevel()

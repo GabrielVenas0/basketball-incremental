@@ -84,8 +84,10 @@ function Local.isNearArena(player: Player, bossName: string): boolean
 end
 
 function Local.runDuel(player: Player, duel: ActiveDuel)
-  local duration = BossesConfig.Bosses[duel.boss].Duration
-  while os.clock() - duel.startedAt < duration do
+  local boss = BossesConfig.Bosses[duel.boss]
+  local duration = boss.Duration
+  -- Acaba no fim do tempo ou assim que o jogador passa do total do chefe
+  while os.clock() - duel.startedAt < duration and duel.score <= boss.Score do
     local data = DataStoreManager.GetData(player)
     if duels[player] ~= duel or not data then return end
     Local.send(player, data)
